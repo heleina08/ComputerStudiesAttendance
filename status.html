@@ -45,7 +45,7 @@
         <p id="lookupMsg" class="form-error" role="alert" style="margin-top:.8rem"></p>
         <div class="callout">
           Your QR code is your private key, so only you can see your own records.
-          Lost it? Ask the attendance staff to re-issue it.
+          Lost it? <a href="reissue.html">Get a new QR with your recovery PIN</a>.
         </div>
       </div>
     </section>
@@ -72,6 +72,14 @@
           </table>
         </div>
         <p class="muted small" id="stNote" style="margin-top:.6rem"></p>
+
+        <h3 style="margin-top:1.4rem">Recovery PIN</h3>
+        <p class="muted small" id="pinNote"></p>
+        <form id="pinForm" class="row">
+          <input id="newPin" class="grow" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="4 to 6 digits" autocomplete="new-password" required>
+          <button class="btn" type="submit">Save PIN</button>
+        </form>
+        <p id="pinMsg" class="muted small" style="margin-top:.4rem"></p>
 
         <div class="row" style="margin-top:1rem">
           <button id="refreshBtn" class="btn grow" type="button">Refresh</button>
