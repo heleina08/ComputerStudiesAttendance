@@ -376,57 +376,42 @@
     return from === to ? `${title}_${from}` : `${title}_${from}_to_${to}`;
   }
 
-  function csvCell(v) {
-    let s = String(v ?? '');
-    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;          // block spreadsheet formula injection
-    if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
-    return s;
+  function rangeText() {
+    const from = $('#fFrom').value, to = $('#fTo').value;
+    return `${from ? fmtDate(from) : 'All dates'}${to && to !== from ? ' - ' + fmtDate(to) : ''}`;
   }
 
-  function saveBlob(name, blob) {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  function filterText() {
+    const bits = [rangeText()];
+    const p = $('#fPeriod').value, c = $('#fCourse').value, sec = $('#fSection').value;
+    bits.push(p ? p + ' session' : 'AM + PM');
+    if (c) bits.push(c);
+    if (sec) bits.push('Section ' + sec);
+    return bits.join('  |  ');
   }
 
-  $('#btnCsv').addEventListener('click', () => {
-    const rows = exportRows();
-    if (!rows.length) return toast('Nothing to export for these filters.', 'error');
-    const headers = Object.keys(rows[0]);
-    const lines = [headers.map(csvCell).join(',')]
-      .concat(rows.map((r) => headers.map((h) => csvCell(r[h])).join(',')));
-    // BOM so Excel opens UTF-8 names correctly
-    saveBlob(fileBase() + '.csv', new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-  });
+  async function doExport(kind, opts) {
+    try {
+      await Exporter.run(kind, opts);
+    } catch (err) {
+      toast(err.message || 'Export failed.', 'error');
+    }
+  }
 
-  $('#btnXlsx').addEventListener('click', () => {
-    const rows = exportRows();
-    if (!rows.length) return toast('Nothing to export for these filters.', 'error');
-    if (!window.XLSX) return toast('Excel library failed to load. Check your connection.', 'error');
+  function attendanceExport(kind) {
+    doExport(kind, {
+      title: (state.settings.event_name || 'Attendance') + ' - Attendance Report',
+      subtitle: `${filterText()}  |  ${state.view.length} records`,
+      filename: fileBase(),
+      sheetName: 'Attendance',
+      rows: exportRows(),
+      summary: summaryRows()
+    });
+  }
 
-    const wb = XLSX.utils.book_new();
-    const ws = XLSX.utils.json_to_sheet(rows);
-    ws['!cols'] = [{ wch: 5 }, { wch: 12 }, { wch: 12 }, { wch: 9 }, { wch: 16 }, { wch: 30 }, { wch: 12 }, { wch: 10 }, { wch: 9 }];
-    XLSX.utils.book_append_sheet(wb, ws, 'Attendance');
-
-    const ws2 = XLSX.utils.json_to_sheet(summaryRows());
-    ws2['!cols'] = [{ wch: 16 }, { wch: 30 }, { wch: 12 }, { wch: 10 }, { wch: 9 }, { wch: 10 }, { wch: 10 }, { wch: 8 }];
-    XLSX.utils.book_append_sheet(wb, ws2, 'Summary');
-
-    XLSX.writeFile(wb, fileBase() + '.xlsx');
-  });
-
-  $('#btnPrint').addEventListener('click', () => {
-    if (!state.view.length) return toast('Nothing to print for these filters.', 'error');
-    const from = $('#fFrom').value, to = $('#fTo').value, p = $('#fPeriod').value;
-    $('#phTitle').textContent = state.settings.event_name || 'Attendance';
-    $('#phSub').textContent =
-      `${from ? fmtDate(from) : 'All dates'}${to && to !== from ? ' – ' + fmtDate(to) : ''}` +
-      `  ·  ${p ? p + ' session' : 'AM + PM'}  ·  ${state.view.length} records`;
-    window.print();   // choose "Save as PDF" as the destination for a PDF copy
-  });
+  $('#btnDocx').addEventListener('click', () => attendanceExport('docx'));
+  $('#btnXlsx').addEventListener('click', () => attendanceExport('xlsx'));
+  $('#btnPdf').addEventListener('click', () => attendanceExport('pdf'));
 
   // ------------------------------------------------ stat card details
   const statDlg = $('#statDialog');
@@ -487,8 +472,7 @@
         ).join('')
       : '<tr><td class="empty">Nothing to show for the current filters.</td></tr>';
 
-    $('#statCsv').disabled = !statData.length;
-    $('#statXlsx').disabled = !statData.length;
+    ['#statDocx', '#statXlsx', '#statPdf'].forEach((id) => { $(id).disabled = !statData.length; });
     statDlg.showModal();
   }
 
@@ -496,22 +480,17 @@
     b.addEventListener('click', () => openStat(b.dataset.stat)));
   $('#statClose').addEventListener('click', () => statDlg.close());
 
-  $('#statCsv').addEventListener('click', () => {
-    if (!statData.length) return;
-    const headers = Object.keys(statData[0]);
-    const lines = [headers.map(csvCell).join(',')]
-      .concat(statData.map((r) => headers.map((h) => csvCell(r[h])).join(',')));
-    saveBlob(`${fileBase()}_${statKey}.csv`,
-      new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-  });
+  function statExport(kind) {
+    doExport(kind, {
+      title: STAT_TITLES[statKey],
+      subtitle: `${filterText()}  |  ${statData.length} ${statKey === 'students' ? 'student(s)' : 'record(s)'}`,
+      filename: `${fileBase()}_${statKey}`,
+      sheetName: STAT_TITLES[statKey],
+      rows: statData
+    });
+  }
 
-  $('#statXlsx').addEventListener('click', () => {
-    if (!statData.length) return;
-    if (!window.XLSX) return toast('Excel library failed to load. Check your connection.', 'error');
-    const wb = XLSX.utils.book_new();
-    const ws = XLSX.utils.json_to_sheet(statData);
-    ws['!cols'] = Object.keys(statData[0]).map((h) => ({ wch: Math.max(10, h.length + 2) }));
-    XLSX.utils.book_append_sheet(wb, ws, STAT_TITLES[statKey].slice(0, 31));
-    XLSX.writeFile(wb, `${fileBase()}_${statKey}.xlsx`);
-  });
+  $('#statDocx').addEventListener('click', () => statExport('docx'));
+  $('#statXlsx').addEventListener('click', () => statExport('xlsx'));
+  $('#statPdf').addEventListener('click', () => statExport('pdf'));
 })();
