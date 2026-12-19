@@ -132,10 +132,10 @@
         </div>
 
         <div class="stats">
-          <div class="stat"><span>Records</span><b id="stTotal">0</b></div>
-          <div class="stat"><span>Students</span><b id="stUnique">0</b></div>
-          <div class="stat"><span>AM</span><b id="stAm">0</b></div>
-          <div class="stat"><span>PM</span><b id="stPm">0</b></div>
+          <button type="button" class="stat" data-stat="records"><span>Records</span><b id="stTotal">0</b><span class="hint">Click to view</span></button>
+          <button type="button" class="stat" data-stat="students"><span>Students</span><b id="stUnique">0</b><span class="hint">Click to view</span></button>
+          <button type="button" class="stat" data-stat="am"><span>AM</span><b id="stAm">0</b><span class="hint">Click to view</span></button>
+          <button type="button" class="stat" data-stat="pm"><span>PM</span><b id="stPm">0</b><span class="hint">Click to view</span></button>
         </div>
 
         <div class="card">
@@ -257,6 +257,28 @@
         <button id="dRegen" class="btn ghost sm" type="button">Re-issue QR</button>
         <button id="dClose" class="btn ghost sm" type="button">Close</button>
       </div>
+    </div>
+  </dialog>
+
+  <dialog id="statDialog" class="wide">
+    <div class="row" style="justify-content:space-between; align-items:flex-start; margin-bottom:.8rem">
+      <div>
+        <h3 id="statTitle" style="margin:0"></h3>
+        <p class="muted small" id="statSub" style="margin:0"></p>
+      </div>
+      <button id="statClose" class="btn ghost sm" type="button">Close</button>
+    </div>
+
+    <div class="table-wrap" style="max-height:55vh">
+      <table>
+        <thead id="statHead"></thead>
+        <tbody id="statBody"></tbody>
+      </table>
+    </div>
+
+    <div class="row" style="justify-content:flex-end; margin-top:1rem">
+      <button id="statCsv" class="btn sm" type="button">Download CSV</button>
+      <button id="statXlsx" class="btn sm" type="button">Download Excel</button>
     </div>
   </dialog>
 
