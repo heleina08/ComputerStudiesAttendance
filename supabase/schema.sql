@@ -41,9 +41,22 @@ create table if not exists public.students (
   qr_token   uuid not null unique default gen_random_uuid(),  -- value encoded in the QR
   created_at timestamptz not null default now()
 );
+-- section letter (A, B, C ...) chosen at sign-up; null for students registered before sections existed
+alter table public.students add column if not exists section text;
 -- student IDs are unique regardless of upper/lower case
 create unique index if not exists students_student_id_key
   on public.students (lower(student_id));
+
+-- How many sections each year level has (1 = A only, 8 = A to H, 26 = A to Z).
+-- Admins change these numbers; the sign-up form reads them.
+create table if not exists public.year_sections (
+  year_level    text primary key,
+  section_count int  not null default 8 check (section_count between 1 and 26),
+  sort_order    int  not null default 0
+);
+insert into public.year_sections (year_level, section_count, sort_order) values
+  ('1st Year', 8, 1), ('2nd Year', 8, 2), ('3rd Year', 8, 3), ('4th Year', 8, 4)
+on conflict (year_level) do nothing;
 
 create table if not exists public.attendance (
   id           bigint generated always as identity primary key,
@@ -104,12 +117,22 @@ alter table public.admins     enable row level security;   -- no policies = API 
 alter table public.settings   enable row level security;
 alter table public.students   enable row level security;
 alter table public.attendance enable row level security;
+alter table public.year_sections enable row level security;
 
 drop policy if exists "settings: admin read"   on public.settings;
 drop policy if exists "settings: admin update" on public.settings;
 create policy "settings: admin read"   on public.settings for select to authenticated using (public.is_admin());
 create policy "settings: admin update" on public.settings for update to authenticated
   using (public.is_admin()) with check (public.is_admin());
+
+-- anyone may read the section counts (the sign-up form needs them); only admins may change them
+drop policy if exists "year_sections: public read"   on public.year_sections;
+drop policy if exists "year_sections: admin update"  on public.year_sections;
+create policy "year_sections: public read"  on public.year_sections for select to anon, authenticated using (true);
+create policy "year_sections: admin update" on public.year_sections for update to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+grant select on public.year_sections to anon, authenticated;
+grant update (section_count) on public.year_sections to authenticated;
 
 drop policy if exists "students: admin read"   on public.students;
 drop policy if exists "students: admin delete" on public.students;
@@ -126,11 +149,13 @@ create policy "attendance: admin delete" on public.attendance for delete to auth
 -- --------------------------------------------------------------------
 
 -- 4a. Public sign-up. Returns the secret that goes inside the student's QR.
+drop function if exists public.register_student(text, text, text, text);
 create or replace function public.register_student(
   p_full_name  text,
   p_course     text,
   p_year       text,
-  p_student_id text
+  p_student_id text,
+  p_section    text default null
 )
 returns json
 language plpgsql
@@ -142,6 +167,8 @@ declare
   v_course text := trim(coalesce(p_course, ''));
   v_year   text := trim(coalesce(p_year, ''));
   v_sid    text := trim(coalesce(p_student_id, ''));
+  v_sec    text := upper(trim(coalesce(p_section, '')));
+  v_count  int;
   v_token  uuid;
 begin
   if char_length(v_name) not between 2 and 100 then
@@ -157,8 +184,16 @@ begin
     return json_build_object('ok', false, 'error', 'invalid_input', 'message', 'Please choose a year level.');
   end if;
 
-  insert into public.students (student_id, full_name, course, year_level)
-  values (v_sid, v_name, v_course, v_year)
+  select section_count into v_count from public.year_sections where year_level = v_year;
+  if v_count is null then
+    return json_build_object('ok', false, 'error', 'invalid_input', 'message', 'Please choose a valid year level.');
+  end if;
+  if v_sec !~ '^[A-Z]$' or ascii(v_sec) - 64 > v_count then
+    return json_build_object('ok', false, 'error', 'invalid_input', 'message', 'Please choose a valid section for your year level.');
+  end if;
+
+  insert into public.students (student_id, full_name, course, year_level, section)
+  values (v_sid, v_name, v_course, v_year, v_sec)
   returning qr_token into v_token;
 
   return json_build_object(
@@ -167,7 +202,8 @@ begin
     'student_id', v_sid,
     'full_name', v_name,
     'course', v_course,
-    'year_level', v_year
+    'year_level', v_year,
+    'section', v_sec
   );
 exception
   when unique_violation then
@@ -221,7 +257,7 @@ begin
     return json_build_object(
       'status', 'duplicate',
       'student_id', st.student_id, 'full_name', st.full_name,
-      'course', st.course, 'year_level', st.year_level,
+      'course', st.course, 'year_level', st.year_level, 'section', st.section,
       'period', v_period, 'scan_date', v_date, 'scan_time', v_prev
     );
   end if;
@@ -229,7 +265,7 @@ begin
   return json_build_object(
     'status', 'ok',
     'student_id', st.student_id, 'full_name', st.full_name,
-    'course', st.course, 'year_level', st.year_level,
+    'course', st.course, 'year_level', st.year_level, 'section', st.section,
     'period', v_period, 'scan_date', v_date, 'scan_time', v_time
   );
 end;
@@ -311,8 +347,8 @@ $$;
 -- --------------------------------------------------------------------
 revoke all on function public.do_record_attendance(uuid)      from public, anon, authenticated;
 
-revoke all on function public.register_student(text, text, text, text) from public;
-grant execute on function public.register_student(text, text, text, text) to anon, authenticated;
+revoke all on function public.register_student(text, text, text, text, text) from public;
+grant execute on function public.register_student(text, text, text, text, text) to anon, authenticated;
 
 revoke all on function public.record_attendance(uuid)         from public, anon;
 revoke all on function public.record_attendance_manual(text)  from public, anon;
