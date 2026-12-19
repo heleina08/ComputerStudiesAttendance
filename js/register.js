@@ -53,7 +53,7 @@
     const section = $('#section').value;
 
     if (full_name.length < 2) return fail('Please enter your full name.');
-    if (student_id.length < 3) return fail('Please enter your student ID.');
+    if (student_id && student_id.length < 3) return fail('Student ID must be at least 3 characters, or leave it blank if you have none yet.');
     if (course.length < 2) return fail('Please enter your course.');
     if (!year) return fail('Please choose your year level.');
     if (!section) return fail('Please choose your section.');
@@ -65,7 +65,7 @@
       p_full_name: full_name,
       p_course: course,
       p_year: year,
-      p_student_id: student_id,
+      p_student_id: student_id || null,
       p_section: section
     });
 
@@ -94,7 +94,7 @@
     $('#statusBtn').href = 'status.html#' + encodeURIComponent(data.qr_token);
     QRHelper.render($('#qrBox'), data.qr_token, 260);
     $('#outName').textContent = data.full_name;
-    $('#outMeta').textContent = `ID ${data.student_id}  •  ${data.course}  •  ${data.year_level}  •  Section ${data.section}`;
+    $('#outMeta').textContent = `${data.student_id ? 'ID ' + data.student_id : 'No Student ID yet'}  •  ${data.course}  •  ${data.year_level}  •  Section ${data.section}`;
     $('#formView').classList.add('hidden');
     $('#successView').classList.remove('hidden');
     window.scrollTo({ top: 0, behavior: 'smooth' });
