@@ -23,6 +23,7 @@
   --glow: 0 0 0 1px rgba(225, 29, 46, .25), 0 8px 30px rgba(225, 29, 46, .18);
   --shadow: 0 1px 2px rgba(0, 0, 0, .6), 0 12px 32px rgba(0, 0, 0, .5);
   --ease: cubic-bezier(.22, 1, .36, 1);
+  --serif: "Times New Roman", Times, serif;
 }
 
 /* ---------- keyframes ---------- */
@@ -56,7 +57,18 @@
   30%, 50%, 70% { transform: translateX(-5px); }
   40%, 60% { transform: translateX(5px); }
 }
-@keyframes spinGlow { to { transform: rotate(360deg); } }
+@keyframes lineSlide { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes textShine { from { background-position: 200% 0; } to { background-position: -100% 0; } }
+@keyframes diamondPulse {
+  0%, 100% { transform: rotate(45deg) scale(1); box-shadow: 0 0 10px var(--brand-strong); }
+  50%      { transform: rotate(225deg) scale(1.3); box-shadow: 0 0 20px var(--brand-strong); }
+}
+@keyframes floatOrb {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50%      { transform: translate(-60px, -50px) scale(1.15); }
+}
+@keyframes growBar { from { width: 0; } to { width: 64px; } }
+@keyframes bracketPulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -72,6 +84,22 @@ body {
   background-repeat: no-repeat;
   background-attachment: fixed;
   animation: bgDrift 18s ease-in-out infinite, fadeIn .6s var(--ease);
+}
+/* faint dotted grid */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, .07) 1px, transparent 1px);
+  background-size: 26px 26px;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 25%, transparent 80%);
+  mask-image: radial-gradient(ellipse at center, #000 25%, transparent 80%);
+}
+/* floating red glow */
+body::after {
+  content: ""; position: fixed; width: 460px; height: 460px; right: -140px; top: 32%;
+  z-index: -1; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(circle, rgba(225, 29, 46, .24), transparent 65%);
+  filter: blur(22px);
+  animation: floatOrb 14s ease-in-out infinite;
 }
 ::selection { background: var(--brand); color: #fff; }
 h1, h2, h3 { line-height: 1.2; margin: 0 0 .5rem; letter-spacing: -.01em; }
@@ -112,6 +140,22 @@ code { background: var(--brand-soft); color: var(--brand-strong); padding: .1em 
   transition: transform .4s var(--ease);
 }
 .brand:hover .brand-mark { transform: rotate(-8deg) scale(1.08); }
+
+/* ---------- logo ---------- */
+.brand-logo {
+  height: 44px;
+  width: auto;
+  display: block;
+  border-radius: 8px;
+  mix-blend-mode: lighten; /* lets the logo's black background blend into the dark header */
+  filter: drop-shadow(0 0 10px rgba(225, 29, 46, .45));
+  transition: transform .4s var(--ease), filter .3s;
+}
+.brand:hover .brand-logo {
+  transform: scale(1.08) rotate(-3deg);
+  filter: drop-shadow(0 0 16px rgba(255, 59, 77, .8));
+}
+
 .nav { display: flex; gap: .25rem; }
 .nav a {
   position: relative;
@@ -128,7 +172,62 @@ code { background: var(--brand-soft); color: var(--brand-strong); padding: .1em 
 .nav a.active { background: var(--brand-soft); color: var(--brand-strong); }
 .nav a.active::after { width: 60%; left: 20%; }
 
-.container { max-width: 1100px; margin: 0 auto; padding: 1.25rem 1rem 3rem; animation: fadeUp .7s var(--ease) both; }
+/* ---------- school banner ---------- */
+.school-banner {
+  position: relative; overflow: hidden; text-align: center;
+  padding: 1.7rem 1rem 1.5rem;
+  background:
+    radial-gradient(620px 170px at 50% 0%, rgba(225, 29, 46, .35), transparent 70%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, .03) 0 2px, transparent 2px 14px),
+    linear-gradient(180deg, #170509, #09090c);
+  border-bottom: 1px solid var(--brand-deep);
+  animation: fadeIn .8s var(--ease);
+}
+.school-banner::after {
+  content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--brand-strong), transparent);
+  background-size: 200% 100%;
+  animation: lineSlide 3s linear infinite;
+}
+.school-name {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: clamp(1.3rem, 4.6vw, 2.4rem);
+  letter-spacing: .02em;
+  line-height: 1.2;
+  margin: 0;
+  background: linear-gradient(90deg, #fff 0%, #fff 38%, #ff7d8a 50%, #fff 62%, #fff 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 14px rgba(225, 29, 46, .5));
+  animation: fadeUp .9s var(--ease) both, textShine 6s linear 1s infinite;
+}
+.school-divider {
+  display: flex; align-items: center; justify-content: center; gap: .7rem;
+  max-width: 440px; margin: .75rem auto .55rem;
+}
+.school-divider span { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--brand)); }
+.school-divider span:last-child { background: linear-gradient(270deg, transparent, var(--brand)); }
+.school-divider i {
+  width: 9px; height: 9px; flex: none; background: var(--brand-strong);
+  transform: rotate(45deg);
+  animation: diamondPulse 2.4s ease-in-out infinite;
+}
+.school-dept {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: clamp(.95rem, 2.6vw, 1.3rem);
+  letter-spacing: .38em;
+  padding-left: .38em;
+  text-transform: uppercase;
+  color: #ff8a96;
+  margin: 0;
+  text-shadow: 0 0 18px rgba(225, 29, 46, .55);
+  animation: fadeUp .9s var(--ease) .2s both;
+}
+
+.container { max-width: 1100px; margin: 0 auto; padding: 1.25rem 1rem 2rem; animation: fadeUp .7s var(--ease) both; }
 .narrow { max-width: 480px; margin-left: auto; margin-right: auto; }
 
 .card {
@@ -142,6 +241,16 @@ code { background: var(--brand-soft); color: var(--brand-strong); padding: .1em 
   animation: fadeUp .6s var(--ease) both;
   transition: transform .3s var(--ease), border-color .3s, box-shadow .3s;
 }
+/* animated red line along the top edge of each card */
+.card::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: linear-gradient(90deg, transparent, var(--brand-strong), transparent);
+  background-size: 200% 100%;
+  opacity: .85;
+  animation: lineSlide 4s linear infinite;
+  pointer-events: none;
+}
 .card:hover { border-color: rgba(225, 29, 46, .45); box-shadow: var(--shadow), var(--glow); }
 .stack > * + * { margin-top: 1rem; }
 .stack > .card { margin-bottom: 0; }
@@ -151,6 +260,16 @@ code { background: var(--brand-soft); color: var(--brand-strong); padding: .1em 
 .banner { padding: .75rem 1rem; font-size: .92rem; text-align: center; animation: fadeIn .5s; }
 .banner.warn { background: rgba(245, 158, 11, .14); color: #fcd34d; border-bottom: 1px solid rgba(245, 158, 11, .4); }
 .banner.bad { background: rgba(255, 77, 94, .14); color: #ffb3bb; border-bottom: 1px solid rgba(255, 77, 94, .4); }
+
+/* ---------- footer ---------- */
+.site-footer {
+  text-align: center; padding: 1.4rem 1rem 2rem; margin-top: 1rem;
+  border-top: 1px solid var(--line);
+  font-family: var(--serif); color: var(--muted); font-size: .95rem; letter-spacing: .03em;
+  background: linear-gradient(180deg, transparent, rgba(225, 29, 46, .06));
+}
+.site-footer b { color: #ff8a96; font-weight: 700; }
+.site-footer .sep { color: var(--brand); margin: 0 .5rem; }
 
 /* ---------- forms ---------- */
 label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .3rem; color: #d8d8e0; }
@@ -232,6 +351,12 @@ input[type="date"], input[type="time"] { color-scheme: dark; }
 /* ---------- register page ---------- */
 .hero { text-align: center; margin: 1rem 0 1.25rem; animation: fadeUp .7s var(--ease) both; }
 .hero h1 { background: linear-gradient(90deg, #fff, var(--brand-strong)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero h1::after {
+  content: ""; display: block; width: 64px; height: 3px; margin: .55rem auto 0; border-radius: 3px;
+  background: linear-gradient(90deg, var(--brand-strong), var(--brand-deep));
+  box-shadow: 0 0 12px rgba(225, 29, 46, .6);
+  animation: growBar .8s var(--ease) .3s both;
+}
 .hero p { color: var(--muted); }
 .qr-box {
   display: grid; place-items: center; padding: 1rem; margin: .5rem auto 1rem;
@@ -265,6 +390,21 @@ input[type="date"], input[type="time"] { color-scheme: dark; }
   width: 100%; min-height: 260px; margin: .9rem 0; border-radius: 12px; overflow: hidden;
   background: #000; border: 1px solid var(--brand-deep);
   box-shadow: inset 0 0 40px rgba(225, 29, 46, .15), 0 0 24px rgba(225, 29, 46, .15);
+}
+/* red corner brackets */
+#reader::before {
+  content: ""; position: absolute; inset: 10px; z-index: 5; pointer-events: none;
+  background:
+    linear-gradient(var(--brand-strong), var(--brand-strong)) top left / 24px 3px no-repeat,
+    linear-gradient(var(--brand-strong), var(--brand-strong)) top left / 3px 24px no-repeat,
+    linear-gradient(var(--brand-strong), var(--brand-strong)) top right / 24px 3px no-repeat,
+    linear-gradient(var(--brand-strong), var(--brand-strong)) top right / 3px 24px no-repeat,
+    linear-gradient(var(--brand-strong), var(--brand-strong)) bottom left / 24px 3px no-repeat,
+    linear-gradient(var(--brand-strong), var(--brand-strong)) bottom left / 3px 24px no-repeat,
+    linear-gradient(var(--brand-strong), var(--brand-strong)) bottom right / 24px 3px no-repeat,
+    linear-gradient(var(--brand-strong), var(--brand-strong)) bottom right / 3px 24px no-repeat;
+  filter: drop-shadow(0 0 6px rgba(255, 59, 77, .8));
+  animation: bracketPulse 2s ease-in-out infinite;
 }
 #reader::after {
   content: ""; position: absolute; left: 8%; right: 8%; top: 8%; height: 3px; z-index: 5; pointer-events: none;
@@ -377,8 +517,10 @@ dialog::backdrop { background: rgba(0, 0, 0, .75); backdrop-filter: blur(4px); a
 @media (max-width: 520px) {
   .grid-2 { grid-template-columns: 1fr; }
   .brand span.t { display: none; }
+  .brand-logo { height: 38px; }
   .nav a { padding: .45rem .6rem; }
   .clock { font-size: 1.35rem; }
+  .school-dept { letter-spacing: .24em; padding-left: .24em; }
 }
 
 /* ---------- accessibility: respect "reduce motion" ---------- */
@@ -392,9 +534,10 @@ dialog::backdrop { background: rgba(0, 0, 0, .75); backdrop-filter: blur(4px); a
 
 /* ---------- print / save as PDF (plain black on white to save ink) ---------- */
 @media print {
-  .no-print, .topbar, .banner, .toolbar, #toasts { display: none !important; }
+  .no-print, .topbar, .banner, .toolbar, #toasts, .school-banner, .site-footer { display: none !important; }
   .print-only { display: block !important; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  body::before, body::after, .card::before { display: none !important; }
   body { background: #fff !important; color: #000 !important; }
   .container { max-width: none; padding: 0; }
   .card { background: #fff; box-shadow: none; border: 0; padding: 0; }
@@ -408,18 +551,3 @@ dialog::backdrop { background: rgba(0, 0, 0, .75); backdrop-filter: blur(4px); a
   .stat::before { display: none; }
   .badge { border: 1px solid #999; background: none !important; color: #000 !important; }
 }
-/* ---------- logo ---------- */
-.brand-logo {
-  height: 44px;
-  width: auto;
-  display: block;
-  border-radius: 8px;
-  mix-blend-mode: lighten; /* lets the logo's black background blend into the dark header */
-  filter: drop-shadow(0 0 10px rgba(225, 29, 46, .45));
-  transition: transform .4s cubic-bezier(.22, 1, .36, 1), filter .3s;
-}
-.brand:hover .brand-logo {
-  transform: scale(1.08) rotate(-3deg);
-  filter: drop-shadow(0 0 16px rgba(255, 59, 77, .8));
-}
-@media (max-width: 520px) { .brand-logo { height: 38px; } }
