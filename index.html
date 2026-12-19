@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Register | QR Attendance</title>
+  <link rel="icon" href="img/logo.jpg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html"><img class="brand-logo" src="img/logo.jpg" alt="BSIT &amp; BSCpE SLAC logo"><span class="t">QR Attendance</span></a>
+    <nav class="nav">
+      <a class="active" href="index.html">Register</a>
+      <a href="scan.html">Scanner</a>
+      <a href="admin.html">Admin</a>
+    </nav>
+  </header>
+
+  <main class="container narrow">
+
+    <!-- ===== Sign-up form ===== -->
+    <section id="formView">
+      <div class="hero">
+        <h1>Student Registration</h1>
+        <p>Sign up once to get your personal attendance QR code.</p>
+      </div>
+
+      <form id="regForm" class="card" autocomplete="off" novalidate>
+        <div class="field">
+          <label for="fullName">Full name</label>
+          <input id="fullName" name="fullName" type="text" placeholder="e.g. Juan A. Dela Cruz" maxlength="100" required>
+        </div>
+
+        <div class="field">
+          <label for="studentId">Student ID</label>
+          <input id="studentId" name="studentId" type="text" placeholder="e.g. 2026-00123" maxlength="30" required>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="course">Course</label>
+            <input id="course" name="course" type="text" list="courseList" placeholder="e.g. BSIT" maxlength="100" required>
+            <datalist id="courseList">
+              <option value="BSIT"><option value="BSCS"><option value="BSIS"><option value="BSCpE">
+              <option value="BSEd"><option value="BEEd"><option value="BSBA"><option value="BSA">
+              <option value="BSN"><option value="BSCE"><option value="BSEE"><option value="BSME">
+            </datalist>
+          </div>
+          <div class="field">
+            <label for="year">Year level</label>
+            <select id="year" name="year" required>
+              <option value="" disabled selected>Select…</option>
+              <option>1st Year</option>
+              <option>2nd Year</option>
+              <option>3rd Year</option>
+              <option>4th Year</option>
+              <option>5th Year</option>
+            </select>
+          </div>
+        </div>
+
+        <button id="regBtn" class="btn block" type="submit">Generate my QR code</button>
+        <p id="regError" class="form-error" role="alert"></p>
+      </form>
+    </section>
+
+    <!-- ===== Success + QR ===== -->
+    <section id="successView" class="hidden">
+      <div class="card">
+        <div class="success-head">
+          <div class="tick">&#10003;</div>
+          <h2>You're registered!</h2>
+        </div>
+
+        <div class="qr-box" id="qrBox"></div>
+
+        <div class="id-line">
+          <strong id="outName"></strong>
+          <span id="outMeta"></span>
+        </div>
+
+        <div class="callout">
+          <strong>Save this QR now.</strong> Download it or take a screenshot, and keep it private.
+          You'll show it to the scanner every time you attend.
+        </div>
+
+        <button id="dlBtn" class="btn block" type="button">Download QR (PNG)</button>
+        <button id="againBtn" class="btn ghost block" type="button" style="margin-top:.6rem">Register another student</button>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/qr.js"></script>
+  <script src="js/register.js"></script>
+</body>
+</html>
