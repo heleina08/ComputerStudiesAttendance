@@ -51,12 +51,16 @@
     const course = $('#course').value.trim();
     const year = $('#year').value;
     const section = $('#section').value;
+    const pin = $('#pin').value.trim();
+    const pin2 = $('#pin2').value.trim();
 
     if (full_name.length < 2) return fail('Please enter your full name.');
     if (student_id && student_id.length < 3) return fail('Student ID must be at least 3 characters, or leave it blank if you have none yet.');
     if (course.length < 2) return fail('Please enter your course.');
     if (!year) return fail('Please choose your year level.');
     if (!section) return fail('Please choose your section.');
+    if (!/^\d{4,6}$/.test(pin)) return fail('Recovery PIN must be 4 to 6 digits.');
+    if (pin !== pin2) return fail('The two PINs do not match.');
 
     btn.disabled = true;
     btn.textContent = 'Creating your QR…';
@@ -66,7 +70,8 @@
       p_course: course,
       p_year: year,
       p_student_id: student_id || null,
-      p_section: section
+      p_section: section,
+      p_pin: pin
     });
 
     btn.disabled = false;
@@ -76,8 +81,8 @@
     if (!data || !data.ok) {
       if (data && data.error === 'already_registered') {
         return fail(data.reason === 'name'
-          ? 'A student with this name is already registered in this course, year and section. If that is you, ask the attendance staff to re-issue your QR.'
-          : 'This student ID is already registered. If you lost your QR, ask the attendance staff to re-issue it.');
+          ? 'A student with this name is already registered in this course, year and section. If that is you, use "Lost your QR?" below the form, or ask the attendance staff.'
+          : 'This student ID is already registered. If you lost your QR, use "Lost your QR?" below the form, or ask the attendance staff.');
       }
       return fail((data && data.message) || 'Registration failed. Please try again.');
     }
