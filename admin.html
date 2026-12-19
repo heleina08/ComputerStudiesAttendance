@@ -9,7 +9,10 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="index.html"><img class="brand-logo" src="img/logo.jpg" alt="BSIT &amp; BSCpE SLAC logo"><span class="t">QR Attendance</span></a>
+    <a class="brand" href="index.html">
+      <img class="brand-logo" src="img/logo.jpg" alt="BSIT &amp; BSCpE SLAC logo">
+      <span class="t">QR Attendance</span>
+    </a>
     <nav class="nav">
       <a href="index.html">Register</a>
       <a href="scan.html">Scanner</a>
@@ -26,28 +29,40 @@
   <main class="container">
     <div id="authLoading" class="muted center">Checking session…</div>
 
-    <!-- ===== Staff sign-in ===== -->
     <section id="loginView" class="card narrow hidden">
       <h2>Admin sign in</h2>
       <p class="muted">Sign in to view records, export them and change settings.</p>
+
       <form id="loginForm">
         <div class="field">
           <label for="loginEmail">Email</label>
           <input id="loginEmail" type="email" autocomplete="username" required>
         </div>
+
         <div class="field">
           <label for="loginPassword">Password</label>
           <div class="password-wrapper">
-            <input id="loginPassword" type="password" autocomplete="current-password" required>
-            <button class="toggle-password" type="button" data-target="loginPassword" aria-label="Show password" aria-pressed="false">Show</button>
+            <input
+              id="loginPassword"
+              type="password"
+              autocomplete="current-password"
+              required
+            >
+            <button
+              class="toggle-password"
+              type="button"
+              data-target="loginPassword"
+              aria-label="Show password"
+              aria-pressed="false"
+            >Show</button>
           </div>
         </div>
+
         <button class="btn block" type="submit">Sign in</button>
         <p id="loginError" class="form-error" role="alert"></p>
       </form>
     </section>
 
-    <!-- ===== Dashboard ===== -->
     <div id="appView" class="hidden">
 
       <div class="toolbar no-print">
@@ -62,12 +77,17 @@
         </div>
       </div>
 
-      <!-- ---------- Attendance ---------- -->
       <section id="tab-attendance" class="tab-panel">
         <div class="card no-print">
           <div class="grid-filters">
-            <div><label for="fFrom">From</label><input id="fFrom" type="date"></div>
-            <div><label for="fTo">To</label><input id="fTo" type="date"></div>
+            <div>
+              <label for="fFrom">From</label>
+              <input id="fFrom" type="date">
+            </div>
+            <div>
+              <label for="fTo">To</label>
+              <input id="fTo" type="date">
+            </div>
             <div>
               <label for="fPeriod">Session</label>
               <select id="fPeriod">
@@ -84,8 +104,12 @@
                 <option value="CoE">CoE</option>
               </select>
             </div>
-            <div><label for="fSearch">Search</label><input id="fSearch" type="search" placeholder="Name or ID"></div>
+            <div>
+              <label for="fSearch">Search</label>
+              <input id="fSearch" type="search" placeholder="Name or ID">
+            </div>
           </div>
+
           <div class="row" style="margin-top:1rem; justify-content:space-between">
             <div class="actions-bar">
               <button id="btnToday" class="btn ghost sm" type="button">Today</button>
@@ -127,17 +151,21 @@
         </div>
       </section>
 
-      <!-- ---------- Students ---------- -->
       <section id="tab-students" class="tab-panel hidden">
         <div class="card">
           <div class="row" style="justify-content:space-between; margin-bottom:1rem">
-            <div class="grow"><input id="stSearch" type="search" placeholder="Search registered students…"></div>
+            <div class="grow">
+              <input id="stSearch" type="search" placeholder="Search registered students…">
+            </div>
             <div class="muted"><b id="stCount">0</b> registered</div>
           </div>
           <div class="table-wrap">
             <table>
               <thead>
-                <tr><th>Student ID</th><th>Full name</th><th>Course</th><th>Year</th><th>Registered</th><th></th></tr>
+                <tr>
+                  <th>Student ID</th><th>Full name</th><th>Course</th>
+                  <th>Year</th><th>Registered</th><th></th>
+                </tr>
               </thead>
               <tbody id="stBody"></tbody>
             </table>
@@ -145,7 +173,6 @@
         </div>
       </section>
 
-      <!-- ---------- Settings ---------- -->
       <section id="tab-settings" class="tab-panel hidden">
         <form id="settingsForm" class="card narrow" style="max-width:560px; margin-left:0">
           <h2>AM / PM time stamp</h2>
@@ -170,9 +197,15 @@
               <label for="sTz">Time zone</label>
               <input id="sTz" type="text" list="tzList" required>
               <datalist id="tzList">
-                <option value="Asia/Manila"><option value="Asia/Singapore"><option value="Asia/Tokyo">
-                <option value="Asia/Dubai"><option value="Europe/London"><option value="America/New_York">
-                <option value="America/Los_Angeles"><option value="Australia/Sydney"><option value="UTC">
+                <option value="Asia/Manila">
+                <option value="Asia/Singapore">
+                <option value="Asia/Tokyo">
+                <option value="Asia/Dubai">
+                <option value="Europe/London">
+                <option value="America/New_York">
+                <option value="America/Los_Angeles">
+                <option value="Australia/Sydney">
+                <option value="UTC">
               </datalist>
             </div>
           </div>
@@ -190,10 +223,10 @@
   </main>
 
   <footer class="site-footer">
-    <b>St. Louis Anne Colleges of San Pedro Laguna</b><span class="sep">&#9670;</span>Computer Studies
+    <b>St. Louis Anne Colleges of San Pedro Laguna</b>
+    <span class="sep">&#9670;</span>Computer Studies
   </footer>
 
-  <!-- QR viewer -->
   <dialog id="qrDialog">
     <div class="center">
       <h3 id="dName" style="margin-bottom:.1rem"></h3>
@@ -214,5 +247,25 @@
   <script src="js/common.js"></script>
   <script src="js/qr.js"></script>
   <script src="js/admin.js"></script>
+
+  <script>
+    document.querySelectorAll('.toggle-password').forEach((button) => {
+      button.addEventListener('click', () => {
+        const input = document.getElementById(button.dataset.target);
+
+        if (!input) return;
+
+        const isHidden = input.type === 'password';
+
+        input.type = isHidden ? 'text' : 'password';
+        button.textContent = isHidden ? 'Hide' : 'Show';
+        button.setAttribute(
+          'aria-label',
+          isHidden ? 'Hide password' : 'Show password'
+        );
+        button.setAttribute('aria-pressed', String(isHidden));
+      });
+    });
+  </script>
 </body>
 </html>
