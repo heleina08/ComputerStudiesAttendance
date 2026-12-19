@@ -69,6 +69,7 @@
         <nav class="tabs" role="tablist">
           <button type="button" class="active" data-tab="attendance">Attendance</button>
           <button type="button" data-tab="students">Students</button>
+          <button type="button" data-tab="sections">Sections</button>
           <button type="button" data-tab="settings">AM / PM Settings</button>
         </nav>
         <div class="row">
@@ -102,6 +103,12 @@
                 <option value="">All courses</option>
                 <option value="IT">IT</option>
                 <option value="CoE">CoE</option>
+              </select>
+            </div>
+            <div>
+              <label for="fSection">Section</label>
+              <select id="fSection">
+                <option value="">All sections</option>
               </select>
             </div>
             <div>
@@ -141,7 +148,7 @@
               <thead>
                 <tr>
                   <th>#</th><th>Date</th><th>Time</th><th>Session</th>
-                  <th>Student ID</th><th>Full name</th><th>Course</th><th>Year</th>
+                  <th>Student ID</th><th>Full name</th><th>Course</th><th>Year</th><th>Section</th>
                   <th class="col-actions"></th>
                 </tr>
               </thead>
@@ -164,13 +171,26 @@
               <thead>
                 <tr>
                   <th>Student ID</th><th>Full name</th><th>Course</th>
-                  <th>Year</th><th>Registered</th><th></th>
+                  <th>Year</th><th>Section</th><th>Registered</th><th></th>
                 </tr>
               </thead>
               <tbody id="stBody"></tbody>
             </table>
           </div>
         </div>
+      </section>
+
+      <section id="tab-sections" class="tab-panel hidden">
+        <form id="sectionsForm" class="card narrow" style="max-width:560px; margin-left:0">
+          <h2>Sections per year level</h2>
+          <p class="muted">Choose how many sections each year level has. Students pick from these on the sign-up form
+            (1 = A only, 8 = A to H, up to 26 = A to Z).</p>
+
+          <div id="secRows"></div>
+
+          <button class="btn" type="submit">Save sections</button>
+          <p id="secMsg" class="form-error" role="alert"></p>
+        </form>
       </section>
 
       <section id="tab-settings" class="tab-panel hidden">
