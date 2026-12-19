@@ -1,430 +1,291 @@
-/* Admin dashboard: records, students, AM/PM settings, exports */
-(function () {
-  'use strict';
-  const {
-    sb, $, $$, escapeHtml, fmtTime12, fmtDate, todayInTz, modeHint,
-    toast, fetchAll, initAuth
-  } = App;
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin | QR Attendance</title>
+  <link rel="icon" href="img/logo.jpg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">
+      <img class="brand-logo" src="img/logo.jpg" alt="BSIT &amp; BSCpE SLAC logo">
+      <span class="t">QR Attendance</span>
+    </a>
+    <nav class="nav">
+      <a href="index.html">Register</a>
+      <a href="scan.html">Scanner</a>
+      <a class="active" href="admin.html">Admin</a>
+    </nav>
+  </header>
 
-  const state = {
-    settings: null,
-    attendance: [],   // rows from the server (date / session filters applied)
-    view: [],         // attendance after course + search filters
-    students: [],
-    yearSections: [],  // [{ year_level, section_count }]
-    qrStudent: null
-  };
+  <section class="school-banner">
+    <div class="school-name">St. Louis Anne Colleges of San Pedro Laguna</div>
+    <div class="school-divider"><span></span><i></i><span></span></div>
+    <p class="school-dept">Computer Studies</p>
+  </section>
 
-  initAuth(init);
+  <main class="container">
+    <div id="authLoading" class="muted center">Checking session…</div>
 
-  async function init() {
-    await loadSettings();
-    await loadYearSections();
-    const today = todayInTz(state.settings.timezone);
-    $('#fFrom').value = today;
-    $('#fTo').value = today;
-    await loadStudents();
-    await loadAttendance();
-  }
+    <section id="loginView" class="card narrow hidden">
+      <h2>Admin sign in</h2>
+      <p class="muted">Sign in to view records, export them and change settings.</p>
 
-  // ---------------------------------------------------------------- tabs
-  $$('.tabs button').forEach((b) => b.addEventListener('click', () => {
-    $$('.tabs button').forEach((x) => x.classList.toggle('active', x === b));
-    $$('.tab-panel').forEach((p) => p.classList.toggle('hidden', p.id !== 'tab-' + b.dataset.tab));
-  }));
-
-  // ------------------------------------------------------------ settings
-  async function loadSettings() {
-    const { data, error } = await sb.from('settings').select('*').eq('id', 1).single();
-    if (error) { toast('Could not load settings: ' + error.message, 'error'); return; }
-    state.settings = data;
-    fillSettingsForm();
-  }
-
-  let draftMode = 'auto';
-  function fillSettingsForm() {
-    const s = state.settings;
-    draftMode = s.mode;
-    $('#sCutoff').value = s.cutoff.slice(0, 5);
-    $('#sTz').value = s.timezone;
-    $('#sEvent').value = s.event_name;
-    renderDraftMode();
-  }
-  function renderDraftMode() {
-    $$('#sModeSeg button').forEach((b) => b.classList.toggle('active', b.dataset.mode === draftMode));
-    const cutoff = ($('#sCutoff').value || state.settings.cutoff.slice(0, 5)) + ':00';
-    $('#sModeHint').textContent = modeHint({ mode: draftMode, cutoff });
-  }
-  $('#sModeSeg').addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-mode]');
-    if (!b) return;
-    draftMode = b.dataset.mode;
-    renderDraftMode();
-  });
-  $('#sCutoff').addEventListener('input', renderDraftMode);
-
-  $('#settingsForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const msg = $('#sMsg');
-    msg.textContent = '';
-    const tz = $('#sTz').value.trim();
-    try { new Intl.DateTimeFormat('en', { timeZone: tz }); }
-    catch (err) { msg.textContent = 'Unknown time zone. Use a name like Asia/Manila.'; return; }
-
-    const { data, error } = await sb.from('settings').update({
-      mode: draftMode,
-      cutoff: $('#sCutoff').value + ':00',
-      timezone: tz,
-      event_name: $('#sEvent').value.trim() || 'Attendance'
-    }).eq('id', 1).select().single();
-
-    if (error) { msg.textContent = error.message; return; }
-    state.settings = data;
-    fillSettingsForm();
-    toast('Settings saved', 'success');
-  });
-
-  // ------------------------------------------------- sections per year
-  const letters = (n) => Array.from({ length: n }, (_, i) => String.fromCharCode(65 + i));
-  const rangeLabel = (n) => (n === 1 ? 'A' : `A to ${String.fromCharCode(64 + n)}`);
-
-  async function loadYearSections() {
-    const { data, error } = await sb.from('year_sections').select('*').order('sort_order');
-    if (error) { toast('Could not load sections: ' + error.message, 'error'); return; }
-    state.yearSections = data;
-    renderSectionRows();
-    fillSectionFilter();
-  }
-
-  function renderSectionRows() {
-    $('#secRows').innerHTML = state.yearSections.map((y) => `
-      <div class="field">
-        <label for="sec-${y.sort_order}">${escapeHtml(y.year_level)}</label>
-        <div class="row">
-          <input id="sec-${y.sort_order}" data-year="${escapeHtml(y.year_level)}" type="number"
-                 min="1" max="26" step="1" value="${y.section_count}" style="max-width:110px" required>
-          <span class="muted small" data-preview="${escapeHtml(y.year_level)}">Sections ${rangeLabel(y.section_count)}</span>
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginEmail">Email</label>
+          <input id="loginEmail" type="email" autocomplete="username" required>
         </div>
-      </div>`).join('');
-  }
 
-  $('#secRows').addEventListener('input', (e) => {
-    const inp = e.target.closest('input[data-year]');
-    if (!inp) return;
-    const n = Number(inp.value);
-    const prev = $('#secRows').querySelector(`[data-preview="${CSS.escape(inp.dataset.year)}"]`);
-    prev.textContent = Number.isInteger(n) && n >= 1 && n <= 26 ? `Sections ${rangeLabel(n)}` : 'Enter a number from 1 to 26';
-  });
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <div class="password-wrapper">
+            <input
+              id="loginPassword"
+              type="password"
+              autocomplete="current-password"
+              required
+            >
+            <button
+              class="toggle-password"
+              type="button"
+              data-target="loginPassword"
+              aria-label="Show password"
+              aria-pressed="false"
+            >Show</button>
+          </div>
+        </div>
 
-  $('#sectionsForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const msg = $('#secMsg');
-    msg.textContent = '';
-    const inputs = $$('#secRows input[data-year]');
-    const updates = [];
-    for (const inp of inputs) {
-      const n = Number(inp.value);
-      if (!Number.isInteger(n) || n < 1 || n > 26) {
-        msg.textContent = `${inp.dataset.year}: enter a whole number from 1 to 26.`;
-        return;
-      }
-      updates.push({ year: inp.dataset.year, n });
-    }
+        <button class="btn block" type="submit">Sign in</button>
+        <p id="loginError" class="form-error" role="alert"></p>
+      </form>
+    </section>
 
-    // warn if lowering a count would leave existing students in a section that no longer exists
-    const orphaned = [];
-    updates.forEach(({ year, n }) => {
-      const count = state.students.filter((s) =>
-        s.year_level === year && s.section && s.section.charCodeAt(0) - 64 > n).length;
-      if (count) orphaned.push(`${year}: ${count} student(s)`);
-    });
-    if (orphaned.length &&
-        !confirm('Some registered students are in sections above the new limit:\n\n' + orphaned.join('\n') +
-                 '\n\nThey keep their current section, but new students can no longer pick it. Save anyway?')) return;
+    <div id="appView" class="hidden">
 
-    for (const { year, n } of updates) {
-      const { error } = await sb.from('year_sections').update({ section_count: n }).eq('year_level', year);
-      if (error) { msg.textContent = `Could not save ${year}: ${error.message}`; return; }
-    }
-    await loadYearSections();
-    toast('Sections saved', 'success');
-  });
+      <div class="toolbar no-print">
+        <nav class="tabs" role="tablist">
+          <button type="button" class="active" data-tab="attendance">Attendance</button>
+          <button type="button" data-tab="students">Students</button>
+          <button type="button" data-tab="sections">Sections</button>
+          <button type="button" data-tab="settings">AM / PM Settings</button>
+        </nav>
+        <div class="row">
+          <span class="muted small js-user"></span>
+          <button class="btn ghost sm js-logout" type="button">Sign out</button>
+        </div>
+      </div>
 
-  function fillSectionFilter() {
-    const sel = $('#fSection');
-    const keep = sel.value;
-    const max = Math.max(8, ...state.yearSections.map((y) => y.section_count));
-    sel.innerHTML = '<option value="">All sections</option>' +
-      letters(max).map((l) => `<option value="${l}">Section ${l}</option>`).join('');
-    sel.value = keep;
-  }
+      <section id="tab-attendance" class="tab-panel">
+        <div class="card no-print">
+          <div class="grid-filters">
+            <div>
+              <label for="fFrom">From</label>
+              <input id="fFrom" type="date">
+            </div>
+            <div>
+              <label for="fTo">To</label>
+              <input id="fTo" type="date">
+            </div>
+            <div>
+              <label for="fPeriod">Session</label>
+              <select id="fPeriod">
+                <option value="">AM + PM</option>
+                <option value="AM">AM only</option>
+                <option value="PM">PM only</option>
+              </select>
+            </div>
+            <div>
+              <label for="fCourse">Course</label>
+              <select id="fCourse">
+                <option value="">All courses</option>
+                <option value="IT">IT</option>
+                <option value="CoE">CoE</option>
+              </select>
+            </div>
+            <div>
+              <label for="fSection">Section</label>
+              <select id="fSection">
+                <option value="">All sections</option>
+              </select>
+            </div>
+            <div>
+              <label for="fSearch">Search</label>
+              <input id="fSearch" type="search" placeholder="Name or ID">
+            </div>
+          </div>
 
-  // ---------------------------------------------------------- attendance
-  async function loadAttendance() {
-    const from = $('#fFrom').value;
-    const to = $('#fTo').value;
-    const period = $('#fPeriod').value;
-    $('#attBody').innerHTML = '<tr><td colspan="10" class="empty">Loading…</td></tr>';
-    try {
-      state.attendance = await fetchAll(() => {
-        let q = sb.from('attendance')
-          .select('id, scan_date, scan_time, period, students(student_id, full_name, course, year_level, section)')
-          .order('scan_date', { ascending: false })
-          .order('scan_time', { ascending: false })
-          .order('id', { ascending: false });
-        if (from) q = q.gte('scan_date', from);
-        if (to) q = q.lte('scan_date', to);
-        if (period) q = q.eq('period', period);
-        return q;
+          <div class="row" style="margin-top:1rem; justify-content:space-between">
+            <div class="actions-bar">
+              <button id="btnToday" class="btn ghost sm" type="button">Today</button>
+              <button id="btnAll" class="btn ghost sm" type="button">All dates</button>
+              <button id="btnRefresh" class="btn ghost sm" type="button">Refresh</button>
+            </div>
+            <div class="actions-bar">
+              <button id="btnCsv" class="btn sm" type="button">Download CSV</button>
+              <button id="btnXlsx" class="btn sm" type="button">Download Excel</button>
+              <button id="btnPrint" class="btn ghost sm" type="button">Print / PDF</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><span>Records</span><b id="stTotal">0</b></div>
+          <div class="stat"><span>Students</span><b id="stUnique">0</b></div>
+          <div class="stat"><span>AM</span><b id="stAm">0</b></div>
+          <div class="stat"><span>PM</span><b id="stPm">0</b></div>
+        </div>
+
+        <div class="card">
+          <div id="printHeader" class="print-only" style="margin-bottom:.8rem">
+            <h2 id="phTitle" style="margin:0"></h2>
+            <div id="phSub"></div>
+          </div>
+          <div class="table-wrap">
+            <table id="attTable">
+              <thead>
+                <tr>
+                  <th>#</th><th>Date</th><th>Time</th><th>Session</th>
+                  <th>Student ID</th><th>Full name</th><th>Course</th><th>Year</th><th>Section</th>
+                  <th class="col-actions"></th>
+                </tr>
+              </thead>
+              <tbody id="attBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-students" class="tab-panel hidden">
+        <div class="card">
+          <div class="row" style="justify-content:space-between; margin-bottom:1rem">
+            <div class="grow">
+              <input id="stSearch" type="search" placeholder="Search registered students…">
+            </div>
+            <div class="muted"><b id="stCount">0</b> registered</div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Student ID</th><th>Full name</th><th>Course</th>
+                  <th>Year</th><th>Section</th><th>Registered</th><th></th>
+                </tr>
+              </thead>
+              <tbody id="stBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-sections" class="tab-panel hidden">
+        <form id="sectionsForm" class="card narrow" style="max-width:560px; margin-left:0">
+          <h2>Sections per year level</h2>
+          <p class="muted">Choose how many sections each year level has. Students pick from these on the sign-up form
+            (1 = A only, 8 = A to H, up to 26 = A to Z).</p>
+
+          <div id="secRows"></div>
+
+          <button class="btn" type="submit">Save sections</button>
+          <p id="secMsg" class="form-error" role="alert"></p>
+        </form>
+      </section>
+
+      <section id="tab-settings" class="tab-panel hidden">
+        <form id="settingsForm" class="card narrow" style="max-width:560px; margin-left:0">
+          <h2>AM / PM time stamp</h2>
+          <p class="muted">Every scan is stamped AM or PM. Choose how the system decides.</p>
+
+          <div class="field">
+            <label>Stamp mode</label>
+            <div class="seg" id="sModeSeg" role="group">
+              <button type="button" data-mode="auto">Auto (by time)</button>
+              <button type="button" data-mode="AM">Always AM</button>
+              <button type="button" data-mode="PM">Always PM</button>
+            </div>
+            <p class="muted small" id="sModeHint" style="margin-top:.5rem"></p>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="sCutoff">Auto switch time (AM → PM)</label>
+              <input id="sCutoff" type="time" required>
+            </div>
+            <div class="field">
+              <label for="sTz">Time zone</label>
+              <input id="sTz" type="text" list="tzList" required>
+              <datalist id="tzList">
+                <option value="Asia/Manila">
+                <option value="Asia/Singapore">
+                <option value="Asia/Tokyo">
+                <option value="Asia/Dubai">
+                <option value="Europe/London">
+                <option value="America/New_York">
+                <option value="America/Los_Angeles">
+                <option value="Australia/Sydney">
+                <option value="UTC">
+              </datalist>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="sEvent">Title used on exports</label>
+            <input id="sEvent" type="text" maxlength="80" placeholder="e.g. Morning Assembly">
+          </div>
+
+          <button class="btn" type="submit">Save settings</button>
+          <p id="sMsg" class="form-error" role="alert"></p>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <b>St. Louis Anne Colleges of San Pedro Laguna</b>
+    <span class="sep">&#9670;</span>Computer Studies
+  </footer>
+
+  <dialog id="qrDialog">
+    <div class="center">
+      <h3 id="dName" style="margin-bottom:.1rem"></h3>
+      <p class="muted small" id="dMeta"></p>
+      <div class="qr-box" id="dQr"></div>
+      <div class="row" style="justify-content:center">
+        <button id="dDownload" class="btn sm" type="button">Download PNG</button>
+        <button id="dRegen" class="btn ghost sm" type="button">Re-issue QR</button>
+        <button id="dClose" class="btn ghost sm" type="button">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/qr.js"></script>
+  <script src="js/admin.js"></script>
+
+  <script>
+    document.querySelectorAll('.toggle-password').forEach((button) => {
+      button.addEventListener('click', () => {
+        const input = document.getElementById(button.dataset.target);
+
+        if (!input) return;
+
+        const isHidden = input.type === 'password';
+
+        input.type = isHidden ? 'text' : 'password';
+        button.textContent = isHidden ? 'Hide' : 'Show';
+        button.setAttribute(
+          'aria-label',
+          isHidden ? 'Hide password' : 'Show password'
+        );
+        button.setAttribute('aria-pressed', String(isHidden));
       });
-    } catch (err) {
-      toast('Could not load attendance: ' + err.message, 'error');
-      state.attendance = [];
-    }
-    renderAttendance();
-  }
-
-  function renderAttendance() {
-    const course = $('#fCourse').value;
-    const section = $('#fSection').value;
-    const q = $('#fSearch').value.trim().toLowerCase();
-
-    state.view = state.attendance.filter((r) => {
-      const s = r.students || {};
-      if (course && s.course !== course) return false;
-      if (section && s.section !== section) return false;
-      if (q && !(`${s.full_name} ${s.student_id}`.toLowerCase().includes(q))) return false;
-      return true;
     });
-
-    const v = state.view;
-    $('#stTotal').textContent = v.length;
-    $('#stUnique').textContent = new Set(v.map((r) => r.students && r.students.student_id)).size;
-    $('#stAm').textContent = v.filter((r) => r.period === 'AM').length;
-    $('#stPm').textContent = v.filter((r) => r.period === 'PM').length;
-
-    const body = $('#attBody');
-    if (!v.length) {
-      body.innerHTML = '<tr><td colspan="10" class="empty">No attendance records for these filters.</td></tr>';
-      return;
-    }
-    body.innerHTML = v.map((r, i) => {
-      const s = r.students || {};
-      return `<tr>
-        <td>${i + 1}</td>
-        <td>${escapeHtml(fmtDate(r.scan_date))}</td>
-        <td>${escapeHtml(fmtTime12(r.scan_time))}</td>
-        <td><span class="badge ${r.period}">${r.period}</span></td>
-        <td>${escapeHtml(s.student_id)}</td>
-        <td>${escapeHtml(s.full_name)}</td>
-        <td>${escapeHtml(s.course)}</td>
-        <td>${escapeHtml(s.year_level)}</td>
-        <td>${escapeHtml(s.section || '—')}</td>
-        <td class="col-actions"><button class="btn danger sm" data-del-att="${r.id}" type="button">Delete</button></td>
-      </tr>`;
-    }).join('');
-  }
-
-  $('#attBody').addEventListener('click', async (e) => {
-    const btn = e.target.closest('[data-del-att]');
-    if (!btn) return;
-    if (!confirm('Delete this attendance record?')) return;
-    const id = Number(btn.dataset.delAtt);
-    const { error } = await sb.from('attendance').delete().eq('id', id);
-    if (error) { toast('Delete failed: ' + error.message, 'error'); return; }
-    state.attendance = state.attendance.filter((r) => r.id !== id);
-    renderAttendance();
-    toast('Record deleted', 'success', 1800);
-  });
-
-  ['fFrom', 'fTo', 'fPeriod'].forEach((id) => $('#' + id).addEventListener('change', loadAttendance));
-  $('#fCourse').addEventListener('change', renderAttendance);
-  $('#fSection').addEventListener('change', renderAttendance);
-  $('#fSearch').addEventListener('input', renderAttendance);
-  $('#btnRefresh').addEventListener('click', async () => { await loadStudents(); await loadAttendance(); });
-  $('#btnToday').addEventListener('click', () => {
-    const t = todayInTz(state.settings.timezone);
-    $('#fFrom').value = t; $('#fTo').value = t;
-    loadAttendance();
-  });
-  $('#btnAll').addEventListener('click', () => {
-    $('#fFrom').value = ''; $('#fTo').value = '';
-    loadAttendance();
-  });
-
-  // ------------------------------------------------------------- students
-  async function loadStudents() {
-    try {
-      state.students = await fetchAll(() => sb.from('students').select('*').order('full_name'));
-    } catch (err) {
-      toast('Could not load students: ' + err.message, 'error');
-      state.students = [];
-    }
-    renderStudents();
-  }
-
-  function renderStudents() {
-    const q = $('#stSearch').value.trim().toLowerCase();
-    const list = state.students.filter((s) =>
-      !q || `${s.full_name} ${s.student_id} ${s.course} ${s.year_level} ${s.section || ''}`.toLowerCase().includes(q));
-    $('#stCount').textContent = state.students.length;
-
-    const body = $('#stBody');
-    if (!list.length) {
-      body.innerHTML = '<tr><td colspan="7" class="empty">No students found.</td></tr>';
-      return;
-    }
-    body.innerHTML = list.map((s) => `<tr>
-      <td>${escapeHtml(s.student_id)}</td>
-      <td>${escapeHtml(s.full_name)}</td>
-      <td>${escapeHtml(s.course)}</td>
-      <td>${escapeHtml(s.year_level)}</td>
-      <td>${escapeHtml(s.section || '—')}</td>
-      <td>${escapeHtml(new Date(s.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }))}</td>
-      <td style="text-align:right">
-        <button class="btn ghost sm" data-qr="${s.id}" type="button">QR</button>
-        <button class="btn danger sm" data-del-st="${s.id}" type="button">Delete</button>
-      </td>
-    </tr>`).join('');
-  }
-  $('#stSearch').addEventListener('input', renderStudents);
-
-  $('#stBody').addEventListener('click', async (e) => {
-    const qrBtn = e.target.closest('[data-qr]');
-    const delBtn = e.target.closest('[data-del-st]');
-
-    if (qrBtn) {
-      openQr(state.students.find((s) => s.id === qrBtn.dataset.qr));
-    } else if (delBtn) {
-      const s = state.students.find((x) => x.id === delBtn.dataset.delSt);
-      if (!s) return;
-      if (!confirm(`Delete ${s.full_name}? Their attendance records will be deleted too.`)) return;
-      const { error } = await sb.from('students').delete().eq('id', s.id);
-      if (error) { toast('Delete failed: ' + error.message, 'error'); return; }
-      toast('Student deleted', 'success', 1800);
-      await loadStudents();
-      await loadAttendance();
-    }
-  });
-
-  // ------------------------------------------------------------ QR dialog
-  const dlg = $('#qrDialog');
-
-  function openQr(s) {
-    if (!s) return;
-    state.qrStudent = s;
-    $('#dName').textContent = s.full_name;
-    $('#dMeta').textContent = `${s.student_id} · ${s.course} · ${s.year_level}${s.section ? ' · Section ' + s.section : ''}`;
-    QRHelper.render($('#dQr'), s.qr_token, 240);
-    dlg.showModal();
-  }
-  $('#dClose').addEventListener('click', () => dlg.close());
-  $('#dDownload').addEventListener('click', () => {
-    if (state.qrStudent) QRHelper.downloadCard($('#dQr'), state.qrStudent);
-  });
-  $('#dRegen').addEventListener('click', async () => {
-    const s = state.qrStudent;
-    if (!s) return;
-    if (!confirm('Issue a new QR for this student? The old QR will stop working.')) return;
-    const { data, error } = await sb.rpc('regenerate_qr', { p_student: s.id });
-    if (error) { toast('Could not re-issue: ' + error.message, 'error'); return; }
-    s.qr_token = data;
-    QRHelper.render($('#dQr'), s.qr_token, 240);
-    toast('New QR issued. Download and give it to the student.', 'success');
-  });
-
-  // -------------------------------------------------------------- exports
-  function exportRows() {
-    return state.view.map((r, i) => {
-      const s = r.students || {};
-      return {
-        '#': i + 1,
-        'Date': r.scan_date,
-        'Time': fmtTime12(r.scan_time),
-        'Session': r.period,
-        'Student ID': s.student_id || '',
-        'Full Name': s.full_name || '',
-        'Course': s.course || '',
-        'Year': s.year_level || '',
-        'Section': s.section || ''
-      };
-    });
-  }
-
-  function summaryRows() {
-    const map = new Map();
-    state.view.forEach((r) => {
-      const s = r.students || {};
-      const key = s.student_id;
-      if (!map.has(key)) {
-        map.set(key, {
-          'Student ID': s.student_id, 'Full Name': s.full_name, 'Course': s.course,
-          'Year': s.year_level, 'Section': s.section || '', 'AM Count': 0, 'PM Count': 0, 'Total': 0
-        });
-      }
-      const row = map.get(key);
-      row[r.period + ' Count'] += 1;
-      row.Total += 1;
-    });
-    return [...map.values()].sort((a, b) => a['Full Name'].localeCompare(b['Full Name']));
-  }
-
-  function fileBase() {
-    const title = (state.settings.event_name || 'Attendance').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'Attendance';
-    const from = $('#fFrom').value || 'all';
-    const to = $('#fTo').value || 'all';
-    return from === to ? `${title}_${from}` : `${title}_${from}_to_${to}`;
-  }
-
-  function csvCell(v) {
-    let s = String(v ?? '');
-    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;          // block spreadsheet formula injection
-    if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
-    return s;
-  }
-
-  function saveBlob(name, blob) {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
-  }
-
-  $('#btnCsv').addEventListener('click', () => {
-    const rows = exportRows();
-    if (!rows.length) return toast('Nothing to export for these filters.', 'error');
-    const headers = Object.keys(rows[0]);
-    const lines = [headers.map(csvCell).join(',')]
-      .concat(rows.map((r) => headers.map((h) => csvCell(r[h])).join(',')));
-    // BOM so Excel opens UTF-8 names correctly
-    saveBlob(fileBase() + '.csv', new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-  });
-
-  $('#btnXlsx').addEventListener('click', () => {
-    const rows = exportRows();
-    if (!rows.length) return toast('Nothing to export for these filters.', 'error');
-    if (!window.XLSX) return toast('Excel library failed to load. Check your connection.', 'error');
-
-    const wb = XLSX.utils.book_new();
-    const ws = XLSX.utils.json_to_sheet(rows);
-    ws['!cols'] = [{ wch: 5 }, { wch: 12 }, { wch: 12 }, { wch: 9 }, { wch: 16 }, { wch: 30 }, { wch: 12 }, { wch: 10 }, { wch: 9 }];
-    XLSX.utils.book_append_sheet(wb, ws, 'Attendance');
-
-    const ws2 = XLSX.utils.json_to_sheet(summaryRows());
-    ws2['!cols'] = [{ wch: 16 }, { wch: 30 }, { wch: 12 }, { wch: 10 }, { wch: 9 }, { wch: 10 }, { wch: 10 }, { wch: 8 }];
-    XLSX.utils.book_append_sheet(wb, ws2, 'Summary');
-
-    XLSX.writeFile(wb, fileBase() + '.xlsx');
-  });
-
-  $('#btnPrint').addEventListener('click', () => {
-    if (!state.view.length) return toast('Nothing to print for these filters.', 'error');
-    const from = $('#fFrom').value, to = $('#fTo').value, p = $('#fPeriod').value;
-    $('#phTitle').textContent = state.settings.event_name || 'Attendance';
-    $('#phSub').textContent =
-      `${from ? fmtDate(from) : 'All dates'}${to && to !== from ? ' – ' + fmtDate(to) : ''}` +
-      `  ·  ${p ? p + ' session' : 'AM + PM'}  ·  ${state.view.length} records`;
-    window.print();   // choose "Save as PDF" as the destination for a PDF copy
-  });
-})();
+  </script>
+</body>
+</html>
