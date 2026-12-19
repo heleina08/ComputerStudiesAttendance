@@ -125,9 +125,9 @@
               <button id="btnRefresh" class="btn ghost sm" type="button">Refresh</button>
             </div>
             <div class="actions-bar">
-              <button id="btnCsv" class="btn sm" type="button">Download CSV</button>
+              <button id="btnDocx" class="btn sm" type="button">Download Word</button>
               <button id="btnXlsx" class="btn sm" type="button">Download Excel</button>
-              <button id="btnPrint" class="btn ghost sm" type="button">Print / PDF</button>
+              <button id="btnPdf" class="btn sm" type="button">Download PDF</button>
             </div>
           </div>
         </div>
@@ -278,17 +278,22 @@
     </div>
 
     <div class="row" style="justify-content:flex-end; margin-top:1rem">
-      <button id="statCsv" class="btn sm" type="button">Download CSV</button>
+      <button id="statDocx" class="btn sm" type="button">Download Word</button>
       <button id="statXlsx" class="btn sm" type="button">Download Excel</button>
+      <button id="statPdf" class="btn sm" type="button">Download PDF</button>
     </div>
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <script src="js/config.js"></script>
   <script src="js/common.js"></script>
   <script src="js/qr.js"></script>
+  <script src="js/export.js"></script>
   <script src="js/admin.js"></script>
 
   <script>
