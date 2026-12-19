@@ -11,6 +11,7 @@
     attendance: [],   // rows from the server (date / session filters applied)
     view: [],         // attendance after course + search filters
     students: [],
+    yearSections: [],  // [{ year_level, section_count }]
     qrStudent: null
   };
 
@@ -18,6 +19,7 @@
 
   async function init() {
     await loadSettings();
+    await loadYearSections();
     const today = todayInTz(state.settings.timezone);
     $('#fFrom').value = today;
     $('#fTo').value = today;
@@ -82,16 +84,91 @@
     toast('Settings saved', 'success');
   });
 
+  // ------------------------------------------------- sections per year
+  const letters = (n) => Array.from({ length: n }, (_, i) => String.fromCharCode(65 + i));
+  const rangeLabel = (n) => (n === 1 ? 'A' : `A to ${String.fromCharCode(64 + n)}`);
+
+  async function loadYearSections() {
+    const { data, error } = await sb.from('year_sections').select('*').order('sort_order');
+    if (error) { toast('Could not load sections: ' + error.message, 'error'); return; }
+    state.yearSections = data;
+    renderSectionRows();
+    fillSectionFilter();
+  }
+
+  function renderSectionRows() {
+    $('#secRows').innerHTML = state.yearSections.map((y) => `
+      <div class="field">
+        <label for="sec-${y.sort_order}">${escapeHtml(y.year_level)}</label>
+        <div class="row">
+          <input id="sec-${y.sort_order}" data-year="${escapeHtml(y.year_level)}" type="number"
+                 min="1" max="26" step="1" value="${y.section_count}" style="max-width:110px" required>
+          <span class="muted small" data-preview="${escapeHtml(y.year_level)}">Sections ${rangeLabel(y.section_count)}</span>
+        </div>
+      </div>`).join('');
+  }
+
+  $('#secRows').addEventListener('input', (e) => {
+    const inp = e.target.closest('input[data-year]');
+    if (!inp) return;
+    const n = Number(inp.value);
+    const prev = $('#secRows').querySelector(`[data-preview="${CSS.escape(inp.dataset.year)}"]`);
+    prev.textContent = Number.isInteger(n) && n >= 1 && n <= 26 ? `Sections ${rangeLabel(n)}` : 'Enter a number from 1 to 26';
+  });
+
+  $('#sectionsForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('#secMsg');
+    msg.textContent = '';
+    const inputs = $$('#secRows input[data-year]');
+    const updates = [];
+    for (const inp of inputs) {
+      const n = Number(inp.value);
+      if (!Number.isInteger(n) || n < 1 || n > 26) {
+        msg.textContent = `${inp.dataset.year}: enter a whole number from 1 to 26.`;
+        return;
+      }
+      updates.push({ year: inp.dataset.year, n });
+    }
+
+    // warn if lowering a count would leave existing students in a section that no longer exists
+    const orphaned = [];
+    updates.forEach(({ year, n }) => {
+      const count = state.students.filter((s) =>
+        s.year_level === year && s.section && s.section.charCodeAt(0) - 64 > n).length;
+      if (count) orphaned.push(`${year}: ${count} student(s)`);
+    });
+    if (orphaned.length &&
+        !confirm('Some registered students are in sections above the new limit:\n\n' + orphaned.join('\n') +
+                 '\n\nThey keep their current section, but new students can no longer pick it. Save anyway?')) return;
+
+    for (const { year, n } of updates) {
+      const { error } = await sb.from('year_sections').update({ section_count: n }).eq('year_level', year);
+      if (error) { msg.textContent = `Could not save ${year}: ${error.message}`; return; }
+    }
+    await loadYearSections();
+    toast('Sections saved', 'success');
+  });
+
+  function fillSectionFilter() {
+    const sel = $('#fSection');
+    const keep = sel.value;
+    const max = Math.max(8, ...state.yearSections.map((y) => y.section_count));
+    sel.innerHTML = '<option value="">All sections</option>' +
+      letters(max).map((l) => `<option value="${l}">Section ${l}</option>`).join('');
+    sel.value = keep;
+  }
+
   // ---------------------------------------------------------- attendance
   async function loadAttendance() {
     const from = $('#fFrom').value;
     const to = $('#fTo').value;
     const period = $('#fPeriod').value;
-    $('#attBody').innerHTML = '<tr><td colspan="9" class="empty">Loading…</td></tr>';
+    $('#attBody').innerHTML = '<tr><td colspan="10" class="empty">Loading…</td></tr>';
     try {
       state.attendance = await fetchAll(() => {
         let q = sb.from('attendance')
-          .select('id, scan_date, scan_time, period, students(student_id, full_name, course, year_level)')
+          .select('id, scan_date, scan_time, period, students(student_id, full_name, course, year_level, section)')
           .order('scan_date', { ascending: false })
           .order('scan_time', { ascending: false })
           .order('id', { ascending: false });
@@ -109,11 +186,13 @@
 
   function renderAttendance() {
     const course = $('#fCourse').value;
+    const section = $('#fSection').value;
     const q = $('#fSearch').value.trim().toLowerCase();
 
     state.view = state.attendance.filter((r) => {
       const s = r.students || {};
       if (course && s.course !== course) return false;
+      if (section && s.section !== section) return false;
       if (q && !(`${s.full_name} ${s.student_id}`.toLowerCase().includes(q))) return false;
       return true;
     });
@@ -126,7 +205,7 @@
 
     const body = $('#attBody');
     if (!v.length) {
-      body.innerHTML = '<tr><td colspan="9" class="empty">No attendance records for these filters.</td></tr>';
+      body.innerHTML = '<tr><td colspan="10" class="empty">No attendance records for these filters.</td></tr>';
       return;
     }
     body.innerHTML = v.map((r, i) => {
@@ -140,6 +219,7 @@
         <td>${escapeHtml(s.full_name)}</td>
         <td>${escapeHtml(s.course)}</td>
         <td>${escapeHtml(s.year_level)}</td>
+        <td>${escapeHtml(s.section || '—')}</td>
         <td class="col-actions"><button class="btn danger sm" data-del-att="${r.id}" type="button">Delete</button></td>
       </tr>`;
     }).join('');
@@ -159,6 +239,7 @@
 
   ['fFrom', 'fTo', 'fPeriod'].forEach((id) => $('#' + id).addEventListener('change', loadAttendance));
   $('#fCourse').addEventListener('change', renderAttendance);
+  $('#fSection').addEventListener('change', renderAttendance);
   $('#fSearch').addEventListener('input', renderAttendance);
   $('#btnRefresh').addEventListener('click', async () => { await loadStudents(); await loadAttendance(); });
   $('#btnToday').addEventListener('click', () => {
@@ -185,12 +266,12 @@
   function renderStudents() {
     const q = $('#stSearch').value.trim().toLowerCase();
     const list = state.students.filter((s) =>
-      !q || `${s.full_name} ${s.student_id} ${s.course}`.toLowerCase().includes(q));
+      !q || `${s.full_name} ${s.student_id} ${s.course} ${s.year_level} ${s.section || ''}`.toLowerCase().includes(q));
     $('#stCount').textContent = state.students.length;
 
     const body = $('#stBody');
     if (!list.length) {
-      body.innerHTML = '<tr><td colspan="6" class="empty">No students found.</td></tr>';
+      body.innerHTML = '<tr><td colspan="7" class="empty">No students found.</td></tr>';
       return;
     }
     body.innerHTML = list.map((s) => `<tr>
@@ -198,6 +279,7 @@
       <td>${escapeHtml(s.full_name)}</td>
       <td>${escapeHtml(s.course)}</td>
       <td>${escapeHtml(s.year_level)}</td>
+      <td>${escapeHtml(s.section || '—')}</td>
       <td>${escapeHtml(new Date(s.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }))}</td>
       <td style="text-align:right">
         <button class="btn ghost sm" data-qr="${s.id}" type="button">QR</button>
@@ -232,7 +314,7 @@
     if (!s) return;
     state.qrStudent = s;
     $('#dName').textContent = s.full_name;
-    $('#dMeta').textContent = `${s.student_id} · ${s.course} · ${s.year_level}`;
+    $('#dMeta').textContent = `${s.student_id} · ${s.course} · ${s.year_level}${s.section ? ' · Section ' + s.section : ''}`;
     QRHelper.render($('#dQr'), s.qr_token, 240);
     dlg.showModal();
   }
@@ -263,7 +345,8 @@
         'Student ID': s.student_id || '',
         'Full Name': s.full_name || '',
         'Course': s.course || '',
-        'Year': s.year_level || ''
+        'Year': s.year_level || '',
+        'Section': s.section || ''
       };
     });
   }
@@ -276,7 +359,7 @@
       if (!map.has(key)) {
         map.set(key, {
           'Student ID': s.student_id, 'Full Name': s.full_name, 'Course': s.course,
-          'Year': s.year_level, 'AM Count': 0, 'PM Count': 0, 'Total': 0
+          'Year': s.year_level, 'Section': s.section || '', 'AM Count': 0, 'PM Count': 0, 'Total': 0
         });
       }
       const row = map.get(key);
@@ -325,11 +408,11 @@
 
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.json_to_sheet(rows);
-    ws['!cols'] = [{ wch: 5 }, { wch: 12 }, { wch: 12 }, { wch: 9 }, { wch: 16 }, { wch: 30 }, { wch: 12 }, { wch: 10 }];
+    ws['!cols'] = [{ wch: 5 }, { wch: 12 }, { wch: 12 }, { wch: 9 }, { wch: 16 }, { wch: 30 }, { wch: 12 }, { wch: 10 }, { wch: 9 }];
     XLSX.utils.book_append_sheet(wb, ws, 'Attendance');
 
     const ws2 = XLSX.utils.json_to_sheet(summaryRows());
-    ws2['!cols'] = [{ wch: 16 }, { wch: 30 }, { wch: 12 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 8 }];
+    ws2['!cols'] = [{ wch: 16 }, { wch: 30 }, { wch: 12 }, { wch: 10 }, { wch: 9 }, { wch: 10 }, { wch: 10 }, { wch: 8 }];
     XLSX.utils.book_append_sheet(wb, ws2, 'Summary');
 
     XLSX.writeFile(wb, fileBase() + '.xlsx');
