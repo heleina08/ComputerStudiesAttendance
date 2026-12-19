@@ -91,7 +91,7 @@
 
   function render(d) {
     $('#stName').textContent = d.full_name;
-    $('#stMeta').textContent = `ID ${d.student_id}  •  ${d.course}  •  ${d.year_level}${d.section ? '  •  Section ' + d.section : ''}`;
+    $('#stMeta').textContent = `${d.student_id ? 'ID ' + d.student_id : 'No Student ID yet'}  •  ${d.course}  •  ${d.year_level}${d.section ? '  •  Section ' + d.section : ''}`;
     $('#stToday').textContent = '· ' + fmtDate(d.today);
 
     // group records by date -> { AM: time, PM: time }
