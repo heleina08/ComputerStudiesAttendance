@@ -408,3 +408,18 @@ dialog::backdrop { background: rgba(0, 0, 0, .75); backdrop-filter: blur(4px); a
   .stat::before { display: none; }
   .badge { border: 1px solid #999; background: none !important; color: #000 !important; }
 }
+/* ---------- logo ---------- */
+.brand-logo {
+  height: 44px;
+  width: auto;
+  display: block;
+  border-radius: 8px;
+  mix-blend-mode: lighten; /* lets the logo's black background blend into the dark header */
+  filter: drop-shadow(0 0 10px rgba(225, 29, 46, .45));
+  transition: transform .4s cubic-bezier(.22, 1, .36, 1), filter .3s;
+}
+.brand:hover .brand-logo {
+  transform: scale(1.08) rotate(-3deg);
+  filter: drop-shadow(0 0 16px rgba(255, 59, 77, .8));
+}
+@media (max-width: 520px) { .brand-logo { height: 38px; } }
