@@ -68,7 +68,7 @@
 
     ctx.fillStyle = '#64748b';
     ctx.font = '500 17px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-    ctx.fillText(`${info.course}  |  ${info.year_level}`, W / 2, 506);
+    ctx.fillText(`${info.course}  |  ${info.year_level}${info.section ? '  |  Sec. ' + info.section : ''}`, W / 2, 506);
 
     ctx.fillStyle = '#94a3b8';
     ctx.font = '400 13px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
