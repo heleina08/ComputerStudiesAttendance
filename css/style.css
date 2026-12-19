@@ -1171,6 +1171,37 @@ input[type="date"], input[type="time"] {
   color: #fff;
 }
 
+/* clickable stat cards */
+button.stat {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.stat:active { transform: translateY(-1px) scale(.98); }
+
+button.stat:focus-visible {
+  outline: 2px solid var(--brand-strong);
+  outline-offset: 2px;
+}
+
+.stat .hint {
+  display: block;
+  margin-top: .25rem;
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--brand-strong);
+  opacity: .8;
+}
+
+dialog.wide { width: min(96vw, 920px); }
+
 /* ---------- TABLES ---------- */
 
 .table-wrap {
