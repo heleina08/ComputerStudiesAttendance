@@ -40,12 +40,11 @@
         <div class="grid-2">
           <div class="field">
             <label for="course">Course</label>
-            <input id="course" name="course" type="text" list="courseList" placeholder="e.g. BSIT" maxlength="100" required>
-            <datalist id="courseList">
-              <option value="BSIT"><option value="BSCS"><option value="BSIS"><option value="BSCpE">
-              <option value="BSEd"><option value="BEEd"><option value="BSBA"><option value="BSA">
-              <option value="BSN"><option value="BSCE"><option value="BSEE"><option value="BSME">
-            </datalist>
+            <select id="course" name="course" required>
+              <option value="" disabled selected>Select…</option>
+              <option value="IT">IT</option>
+              <option value="CoE">CoE</option>
+            </select>
           </div>
           <div class="field">
             <label for="year">Year level</label>
@@ -55,7 +54,6 @@
               <option>2nd Year</option>
               <option>3rd Year</option>
               <option>4th Year</option>
-              <option>5th Year</option>
             </select>
           </div>
         </div>
