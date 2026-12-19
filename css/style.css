@@ -585,6 +585,12 @@ input[type="date"], input[type="time"] {
   grid-template-columns: 1fr 1fr;
   gap: .9rem;
 }
+.grid-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: .9rem;
+}
+
 
 .grid-filters {
   display: grid;
@@ -1342,6 +1348,9 @@ dialog::backdrop {
 }
 
 @media (max-width: 520px) {
+  .grid-3 {
+    grid-template-columns: 1fr;
+  }
   .grid-2 {
     grid-template-columns: 1fr;
   }
