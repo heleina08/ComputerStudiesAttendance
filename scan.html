@@ -9,7 +9,10 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="index.html"><img class="brand-logo" src="img/logo.jpg" alt="BSIT &amp; BSCpE SLAC logo"><span class="t">QR Attendance</span></a>
+    <a class="brand" href="index.html">
+      <img class="brand-logo" src="img/logo.jpg" alt="BSIT &amp; BSCpE SLAC logo">
+      <span class="t">QR Attendance</span>
+    </a>
     <nav class="nav">
       <a href="index.html">Register</a>
       <a class="active" href="scan.html">Scanner</a>
@@ -26,28 +29,40 @@
   <main class="container">
     <div id="authLoading" class="muted center">Checking session…</div>
 
-    <!-- ===== Staff sign-in ===== -->
     <section id="loginView" class="card narrow hidden">
       <h2>Staff sign in</h2>
       <p class="muted">Only authorized staff can scan and record attendance.</p>
+
       <form id="loginForm">
         <div class="field">
           <label for="loginEmail">Email</label>
           <input id="loginEmail" type="email" autocomplete="username" required>
         </div>
+
         <div class="field">
           <label for="loginPassword">Password</label>
           <div class="password-wrapper">
-            <input id="loginPassword" type="password" autocomplete="current-password" required>
-            <button class="toggle-password" type="button" data-target="loginPassword" aria-label="Show password" aria-pressed="false">Show</button>
+            <input
+              id="loginPassword"
+              type="password"
+              autocomplete="current-password"
+              required
+            >
+            <button
+              class="toggle-password"
+              type="button"
+              data-target="loginPassword"
+              aria-label="Show password"
+              aria-pressed="false"
+            >Show</button>
           </div>
         </div>
+
         <button class="btn block" type="submit">Sign in</button>
         <p id="loginError" class="form-error" role="alert"></p>
       </form>
     </section>
 
-    <!-- ===== Scanner ===== -->
     <div id="appView" class="hidden">
       <div class="toolbar">
         <h1 style="margin:0">Scan attendance</h1>
@@ -58,8 +73,6 @@
       </div>
 
       <div class="scan-layout">
-
-        <!-- left: camera -->
         <section class="card">
           <div class="session-bar">
             <div>
@@ -74,6 +87,7 @@
             <button type="button" data-mode="AM">AM</button>
             <button type="button" data-mode="PM">PM</button>
           </div>
+
           <p class="muted small" id="modeHint" style="margin-top:.5rem"></p>
 
           <div id="reader"></div>
@@ -82,10 +96,10 @@
             <select id="cameraSelect" class="grow" aria-label="Camera"></select>
             <button id="camToggle" class="btn" type="button">Start camera</button>
           </div>
+
           <p id="camMsg" class="muted small" style="margin-top:.6rem"></p>
         </section>
 
-        <!-- right: results -->
         <section class="stack">
           <div id="result" class="result" aria-live="polite">
             <div class="icon" id="resIcon">&#9638;</div>
@@ -109,6 +123,7 @@
               <div><b id="cntAm">0</b><span class="muted small">AM today</span></div>
               <div><b id="cntPm">0</b><span class="muted small">PM today</span></div>
             </div>
+
             <h3>Recent scans</h3>
             <ul class="recent" id="recent">
               <li class="muted">Nothing scanned yet.</li>
@@ -120,7 +135,8 @@
   </main>
 
   <footer class="site-footer">
-    <b>St. Louis Anne Colleges of San Pedro Laguna</b><span class="sep">&#9670;</span>Computer Studies
+    <b>St. Louis Anne Colleges of San Pedro Laguna</b>
+    <span class="sep">&#9670;</span>Computer Studies
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -129,5 +145,25 @@
   <script src="js/common.js"></script>
   <script src="js/qr.js"></script>
   <script src="js/scan.js"></script>
+
+  <script>
+    document.querySelectorAll('.toggle-password').forEach((button) => {
+      button.addEventListener('click', () => {
+        const input = document.getElementById(button.dataset.target);
+
+        if (!input) return;
+
+        const isHidden = input.type === 'password';
+
+        input.type = isHidden ? 'text' : 'password';
+        button.textContent = isHidden ? 'Hide' : 'Show';
+        button.setAttribute(
+          'aria-label',
+          isHidden ? 'Hide password' : 'Show password'
+        );
+        button.setAttribute('aria-pressed', String(isHidden));
+      });
+    });
+  </script>
 </body>
 </html>
