@@ -114,6 +114,10 @@
         }).join('')
       : '<tr><td colspan="3" class="empty">No attendance recorded yet.</td></tr>';
 
+    $('#pinNote').textContent = d.has_pin
+      ? 'A recovery PIN is set. You can change it here.'
+      : 'No recovery PIN yet. Set one so you can get a new QR yourself if you lose this one.';
+    $('#pinMsg').textContent = '';
     $('#stNote').textContent = `Times are shown in ${d.timezone}. Showing your most recent records.`;
     $('#lookupView').classList.add('hidden');
     $('#resultView').classList.remove('hidden');
@@ -130,6 +134,21 @@
     if (error || !data || data.status !== 'ok') { toast('Could not refresh.', 'error'); return; }
     render(data);
     toast('Updated', 'success', 1500);
+  });
+
+  $('#pinForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!token) return;
+    const pin = $('#newPin').value.trim();
+    if (!/^\d{4,6}$/.test(pin)) { $('#pinMsg').textContent = 'PIN must be 4 to 6 digits.'; return; }
+    const { data, error } = await sb.rpc('set_recovery_pin', { p_token: token, p_pin: pin });
+    if (error || !data || !data.ok) {
+      $('#pinMsg').textContent = (data && data.message) || 'Could not save the PIN. Please try again.';
+      return;
+    }
+    $('#newPin').value = '';
+    $('#pinNote').textContent = 'A recovery PIN is set. You can change it here.';
+    $('#pinMsg').textContent = 'PIN saved. Remember it.';
   });
 
   $('#againBtn').addEventListener('click', () => {
