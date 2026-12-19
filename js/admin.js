@@ -171,15 +171,6 @@
     loadAttendance();
   });
 
-  function fillCourseFilter() {
-    const sel = $('#fCourse');
-    const keep = sel.value;
-    const courses = [...new Set(state.students.map((s) => s.course))].sort((a, b) => a.localeCompare(b));
-    sel.innerHTML = '<option value="">All courses</option>' +
-      courses.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-    sel.value = courses.includes(keep) ? keep : '';
-  }
-
   // ------------------------------------------------------------- students
   async function loadStudents() {
     try {
@@ -188,7 +179,6 @@
       toast('Could not load students: ' + err.message, 'error');
       state.students = [];
     }
-    fillCourseFilter();
     renderStudents();
   }
 
