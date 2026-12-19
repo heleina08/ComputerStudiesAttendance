@@ -37,7 +37,10 @@
         </div>
         <div class="field">
           <label for="loginPassword">Password</label>
-          <input id="loginPassword" type="password" autocomplete="current-password" required>
+          <div class="password-wrapper">
+            <input id="loginPassword" type="password" autocomplete="current-password" required>
+            <button class="toggle-password" type="button" data-target="loginPassword" aria-label="Show password" aria-pressed="false">Show</button>
+          </div>
         </div>
         <button class="btn block" type="submit">Sign in</button>
         <p id="loginError" class="form-error" role="alert"></p>
