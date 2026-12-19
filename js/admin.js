@@ -427,4 +427,91 @@
       `  ·  ${p ? p + ' session' : 'AM + PM'}  ·  ${state.view.length} records`;
     window.print();   // choose "Save as PDF" as the destination for a PDF copy
   });
+
+  // ------------------------------------------------ stat card details
+  const statDlg = $('#statDialog');
+  const STAT_TITLES = {
+    records: 'All records',
+    students: 'Students present',
+    am: 'AM records',
+    pm: 'PM records'
+  };
+  let statKey = '';
+  let statData = [];
+
+  function recordRows(list) {
+    return list.map((r, i) => {
+      const s = r.students || {};
+      return {
+        '#': i + 1,
+        'Date': r.scan_date,
+        'Time': fmtTime12(r.scan_time),
+        'Session': r.period,
+        'Student ID': s.student_id || '',
+        'Full Name': s.full_name || '',
+        'Course': s.course || '',
+        'Year': s.year_level || '',
+        'Section': s.section || ''
+      };
+    });
+  }
+
+  function statRows(key) {
+    if (key === 'students') {
+      return summaryRows().map((r, i) => ({ '#': i + 1, ...r }));
+    }
+    let list = state.view;
+    if (key === 'am') list = list.filter((r) => r.period === 'AM');
+    if (key === 'pm') list = list.filter((r) => r.period === 'PM');
+    return recordRows(list);
+  }
+
+  function openStat(key) {
+    statKey = key;
+    statData = statRows(key);
+
+    const from = $('#fFrom').value, to = $('#fTo').value;
+    const range = `${from ? fmtDate(from) : 'All dates'}${to && to !== from ? ' – ' + fmtDate(to) : ''}`;
+    const unit = key === 'students' ? 'student(s)' : 'record(s)';
+
+    $('#statTitle').textContent = STAT_TITLES[key];
+    $('#statSub').textContent = `${statData.length} ${unit}  ·  ${range}`;
+
+    const headers = statData.length ? Object.keys(statData[0]) : [];
+    $('#statHead').innerHTML = headers.length
+      ? '<tr>' + headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('') + '</tr>'
+      : '';
+    $('#statBody').innerHTML = statData.length
+      ? statData.map((r) =>
+          '<tr>' + headers.map((h) => `<td>${escapeHtml(String(r[h] ?? ''))}</td>`).join('') + '</tr>'
+        ).join('')
+      : '<tr><td class="empty">Nothing to show for the current filters.</td></tr>';
+
+    $('#statCsv').disabled = !statData.length;
+    $('#statXlsx').disabled = !statData.length;
+    statDlg.showModal();
+  }
+
+  $$('.stat[data-stat]').forEach((b) =>
+    b.addEventListener('click', () => openStat(b.dataset.stat)));
+  $('#statClose').addEventListener('click', () => statDlg.close());
+
+  $('#statCsv').addEventListener('click', () => {
+    if (!statData.length) return;
+    const headers = Object.keys(statData[0]);
+    const lines = [headers.map(csvCell).join(',')]
+      .concat(statData.map((r) => headers.map((h) => csvCell(r[h])).join(',')));
+    saveBlob(`${fileBase()}_${statKey}.csv`,
+      new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  });
+
+  $('#statXlsx').addEventListener('click', () => {
+    if (!statData.length) return;
+    if (!window.XLSX) return toast('Excel library failed to load. Check your connection.', 'error');
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.json_to_sheet(statData);
+    ws['!cols'] = Object.keys(statData[0]).map((h) => ({ wch: Math.max(10, h.length + 2) }));
+    XLSX.utils.book_append_sheet(wb, ws, STAT_TITLES[statKey].slice(0, 31));
+    XLSX.writeFile(wb, `${fileBase()}_${statKey}.xlsx`);
+  });
 })();
