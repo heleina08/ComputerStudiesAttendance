@@ -273,7 +273,7 @@
       icon.textContent = '✓';
       title.textContent = `Recorded · ${r.period}`;
       name.textContent = r.full_name;
-      meta.textContent = `${r.student_id} · ${r.course} · ${r.year_level}${r.section ? ' ' + r.section : ''} · ${fmtTime12(r.scan_time)}`;
+      meta.textContent = `${r.student_id || 'No ID yet'} · ${r.course} · ${r.year_level}${r.section ? ' ' + r.section : ''} · ${fmtTime12(r.scan_time)}`;
       counts[r.period] += 1;
       renderCounts();
       beep('ok');
@@ -282,7 +282,7 @@
       icon.textContent = '!';
       title.textContent = `Already recorded · ${r.period}`;
       name.textContent = r.full_name;
-      meta.textContent = `${r.student_id} · time in ${fmtTime12(r.scan_time)} · ` +
+      meta.textContent = `${r.student_id || 'No ID yet'} · time in ${fmtTime12(r.scan_time)} · ` +
         (r.period === 'AM' ? 'can scan again when the PM session starts' : 'done for this session');
       beep('warn');
     } else {
@@ -328,7 +328,7 @@
       const note = x.status === 'ok' ? fmtTime12(x.scan_time) : 'duplicate';
       return `<li>
         <div class="who"><b><span class="dot ${cls}"></span>${escapeHtml(x.full_name)}</b>
-          <span class="muted small">${escapeHtml(x.student_id)} · ${escapeHtml(x.course)}${x.section ? ' · ' + escapeHtml(x.section) : ''}</span></div>
+          <span class="muted small">${escapeHtml(x.student_id || 'No ID yet')} · ${escapeHtml(x.course)}${x.section ? ' · ' + escapeHtml(x.section) : ''}</span></div>
         <div style="text-align:right"><span class="badge ${x.period}">${x.period}</span>
           <div class="muted small">${escapeHtml(note)}</div></div>
       </li>`;
