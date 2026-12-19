@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Time In | QR Attendance</title>
+  <link rel="icon" href="img/logo.jpg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html"><img class="brand-logo" src="img/logo.jpg" alt="BSIT &amp; BSCpE SLAC logo"><span class="t">QR Attendance</span></a>
+    <nav class="nav">
+      <a href="index.html">Register</a>
+      <a class="active" href="status.html">My Time In</a>
+      <a href="scan.html">Scanner</a>
+      <a href="admin.html">Admin</a>
+    </nav>
+  </header>
+
+  <section class="school-banner">
+    <div class="school-name">St. Louis Anne Colleges of San Pedro Laguna</div>
+    <div class="school-divider"><span></span><i></i><span></span></div>
+    <p class="school-dept">Computer Studies</p>
+  </section>
+
+  <main class="container narrow">
+
+    <!-- ===== Identify with your own QR ===== -->
+    <section id="lookupView">
+      <div class="hero">
+        <h1>Check My Time In</h1>
+        <p>Show your own QR code to see when you were recorded.</p>
+      </div>
+
+      <div class="card">
+        <div id="reader"></div>
+        <div class="row" style="margin-top:.8rem">
+          <button id="camBtn" class="btn grow" type="button">Scan my QR with the camera</button>
+        </div>
+        <div class="row" style="margin-top:.6rem">
+          <label class="btn ghost grow" for="qrFile" style="text-align:center;cursor:pointer">Upload my QR image</label>
+          <input id="qrFile" type="file" accept="image/*" class="hidden">
+        </div>
+        <p id="lookupMsg" class="form-error" role="alert" style="margin-top:.8rem"></p>
+        <div class="callout">
+          Your QR code is your private key, so only you can see your own records.
+          Lost it? Ask the attendance staff to re-issue it.
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Result ===== -->
+    <section id="resultView" class="hidden">
+      <div class="card">
+        <div class="id-line">
+          <strong id="stName"></strong>
+          <span id="stMeta"></span>
+        </div>
+
+        <h3 style="margin-top:1.2rem">Today <span class="muted small" id="stToday"></span></h3>
+        <div class="time-grid">
+          <div class="time-box" id="boxAm"><span class="badge AM">AM</span><b id="timeAm">Not yet</b></div>
+          <div class="time-box" id="boxPm"><span class="badge PM">PM</span><b id="timePm">Not yet</b></div>
+        </div>
+
+        <h3 style="margin-top:1.4rem">History</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>AM time in</th><th>PM time in</th></tr></thead>
+            <tbody id="stHistory"></tbody>
+          </table>
+        </div>
+        <p class="muted small" id="stNote" style="margin-top:.6rem"></p>
+
+        <div class="row" style="margin-top:1rem">
+          <button id="refreshBtn" class="btn grow" type="button">Refresh</button>
+          <button id="againBtn" class="btn ghost grow" type="button">Not me / check another</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <b>St. Louis Anne Colleges of San Pedro Laguna</b><span class="sep">&#9670;</span>Computer Studies
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/qr.js"></script>
+  <script src="js/status.js"></script>
+</body>
+</html>
