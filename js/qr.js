@@ -64,7 +64,7 @@
 
     ctx.fillStyle = '#334155';
     ctx.font = '600 20px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-    ctx.fillText('ID: ' + info.student_id, W / 2, 476);
+    ctx.fillText(info.student_id ? 'ID: ' + info.student_id : 'No Student ID yet', W / 2, 476);
 
     ctx.fillStyle = '#64748b';
     ctx.font = '500 17px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
@@ -78,7 +78,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'QR_' + String(info.student_id).replace(/[^A-Za-z0-9_-]/g, '_') + '.png';
+      a.download = 'QR_' + String(info.student_id || info.full_name).replace(/[^A-Za-z0-9_-]/g, '_') + '.png';
       document.body.appendChild(a);
       a.click();
       a.remove();
