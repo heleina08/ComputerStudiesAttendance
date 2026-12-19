@@ -9,6 +9,6 @@
  * NEVER put the "service_role" key in this file.
  */
 window.APP_CONFIG = {
-  SUPABASE_URL: 'YOUR_SUPABASE_PROJECT_URL',
-  SUPABASE_ANON_KEY: 'YOUR_SUPABASE_ANON_KEY'
+  SUPABASE_URL: 'https://fuqhxlmnyijqqyhqfesu.supabase.co/rest/v1/',
+  SUPABASE_ANON_KEY: 'sb_publishable_Il3JK2jlA2LCFNJXC1lEnw_NUPiUuCl'
 };
