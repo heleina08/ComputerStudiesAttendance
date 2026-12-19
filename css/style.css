@@ -1200,7 +1200,37 @@ button.stat:focus-visible {
   opacity: .8;
 }
 
-dialog.wide { width: min(96vw, 920px); }
+/* large pop-up for the stat cards */
+dialog.wide {
+  width: min(98vw, 1500px);
+  max-width: 98vw;
+  height: min(94vh, 960px);
+  padding: 1.6rem 1.8rem;
+}
+
+dialog.wide[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.wide h3 { font-size: 1.7rem; }
+
+dialog.wide .small { font-size: 1rem; }
+
+dialog.wide .table-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none !important;
+}
+
+dialog.wide table { font-size: 1.05rem; }
+
+dialog.wide th, dialog.wide td { padding: .8rem 1.1rem; }
+
+dialog.wide .btn.sm {
+  padding: .6rem 1.2rem;
+  font-size: .95rem;
+}
 
 /* ---------- TABLES ---------- */
 
