@@ -47,6 +47,20 @@
           </p>
         </div>
 
+        <div class="grid-2">
+          <div class="field">
+            <label for="pin">Recovery PIN <span class="muted small">(4 to 6 digits)</span></label>
+            <input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 4829" maxlength="6" autocomplete="new-password" required>
+          </div>
+          <div class="field">
+            <label for="pin2">Confirm PIN</label>
+            <input id="pin2" name="pin2" type="password" inputmode="numeric" pattern="[0-9]*" placeholder="Type it again" maxlength="6" autocomplete="new-password" required>
+          </div>
+        </div>
+        <p class="muted small" style="margin:-.3rem 0 .9rem">
+          Remember this PIN. You will need it to get a new QR if you lose this one.
+        </p>
+
         <div class="grid-3">
           <div class="field">
             <label for="course">Course</label>
@@ -77,6 +91,9 @@
         <button id="regBtn" class="btn block" type="submit">Generate my QR code</button>
         <p id="regError" class="form-error" role="alert"></p>
       </form>
+      <p class="muted small center" style="margin-top:1rem">
+        Already registered but lost your QR? <a href="reissue.html">Get a new one</a>
+      </p>
     </section>
 
     <!-- ===== Success + QR ===== -->
